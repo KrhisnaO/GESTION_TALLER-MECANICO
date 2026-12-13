@@ -2,50 +2,85 @@
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragmentos :: head(${cliente.nombre})}"></head>
 <body>
-<nav th:replace="~{fragmentos :: nav}"></nav>
-<main class="container py-4">
-    <div th:replace="~{fragmentos :: mensajes}"></div>
-    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+<th:block th:replace="~{fragmentos :: navegacion('clientes')}"></th:block>
+<main class="app-contenido" id="contenido">
+    <th:block th:replace="~{fragmentos :: mensajes}"></th:block>
+
+    <header class="encabezado-pagina">
         <div>
-            <h1 class="h3 mb-1" th:text="${cliente.nombre}"></h1>
-            <div class="text-muted">
-                <span th:text="${cliente.tipo.etiqueta}"></span> · RUT <span th:text="${cliente.rut}"></span>
-                <span th:if="${!cliente.activo}" class="badge bg-secondary ms-1">Inactivo</span>
-            </div>
-            <div class="small mt-1">
-                <span th:if="${cliente.telefono}" th:text="${cliente.telefono}"></span>
-                <span th:if="${cliente.email}" th:text="' · ' + ${cliente.email}"></span>
-            </div>
+            <nav class="migas" aria-label="Ruta">
+                <a th:href="@{/clientes}">Clientes y vehículos</a><i class="bi bi-chevron-right" aria-hidden="true"></i>
+                <span th:text="${cliente.nombre}"></span>
+            </nav>
+            <h1 th:text="${cliente.nombre}">Cliente</h1>
+            <p class="descripcion">
+                <span th:text="${cliente.tipo.etiqueta}"></span>, RUT <span th:text="${cliente.rut}"></span>
+                <span th:if="${!cliente.activo}" class="etiqueta ms-1">Inactivo</span>
+            </p>
         </div>
-        <div class="d-flex gap-2">
-            <a th:href="@{/clientes/{id}/editar(id=${cliente.id})}" class="btn btn-outline-secondary">Editar</a>
-            <form th:action="@{/clientes/{id}/estado(id=${cliente.id})}" method="post">
+        <div class="encabezado-acciones">
+            <a th:href="@{/clientes/{id}/editar(id=${cliente.id})}" class="btn btn-secundario"><i class="bi bi-pencil" aria-hidden="true"></i>Editar</a>
+            <form th:action="@{/clientes/{id}/estado(id=${cliente.id})}" method="post"
+                  th:attr="data-confirmar=${cliente.activo} ? 'El cliente quedará inactivo y no podrá registrar nuevas órdenes. Su historial se conserva.' : null"
+                  data-confirmar-accion="Desactivar cliente">
                 <input type="hidden" name="activo" th:value="${!cliente.activo}">
-                <button type="submit" class="btn"
-                        th:classappend="${cliente.activo} ? 'btn-outline-danger' : 'btn-outline-success'"
+                <button type="submit" class="btn" th:classappend="${cliente.activo} ? 'btn-peligro' : 'btn-secundario'"
                         th:text="${cliente.activo} ? 'Desactivar' : 'Activar'"></button>
             </form>
         </div>
-    </div>
+    </header>
 
-    <div class="d-flex justify-content-between align-items-center mb-2">
-        <h2 class="h5 mb-0">Vehículos</h2>
-        <a th:if="${cliente.activo}" th:href="@{/clientes/{id}/vehiculos/nuevo(id=${cliente.id})}"
-           class="btn btn-sm btn-primary">Agregar vehículo</a>
-    </div>
-    <p th:if="${#lists.isEmpty(cliente.vehiculos)}" class="text-muted">Sin vehículos registrados.</p>
-    <div class="list-group" th:unless="${#lists.isEmpty(cliente.vehiculos)}">
-        <div th:each="v : ${cliente.vehiculos}" class="list-group-item d-flex justify-content-between align-items-center">
-            <div>
-                <a th:href="@{/vehiculos/{id}(id=${v.id})}" class="fw-semibold" th:text="${v.patente}"></a>
-                <span th:text="${v.marca + ' ' + v.modelo}"></span>
-                <span class="text-muted" th:if="${v.anio}" th:text="'(' + ${v.anio} + ')'"></span>
-                <span th:if="${!v.activo}" class="badge bg-secondary ms-1">Inactivo</span>
-            </div>
-            <a th:if="${v.activo}" th:href="@{/ordenes/nueva(vehiculoId=${v.id})}" class="btn btn-sm btn-outline-primary">Nueva orden</a>
+    <div class="row g-4">
+        <div class="col-lg-4">
+            <section class="panel">
+                <div class="panel-encabezado"><h2>Contacto</h2></div>
+                <div class="panel-cuerpo">
+                    <dl class="datos-lista">
+                        <dt>Teléfono</dt>
+                        <dd th:text="${cliente.telefono} ?: 'No registrado'"></dd>
+                        <dt>Correo</dt>
+                        <dd class="text-break" th:text="${cliente.email} ?: 'No registrado'"></dd>
+                    </dl>
+                </div>
+            </section>
+        </div>
+        <div class="col-lg-8">
+            <section class="panel">
+                <div class="panel-encabezado">
+                    <h2>Vehículos</h2>
+                    <a th:if="${cliente.activo}" th:href="@{/clientes/{id}/vehiculos/nuevo(id=${cliente.id})}"
+                       class="btn btn-primary btn-sm"><i class="bi bi-plus-lg" aria-hidden="true"></i>Agregar vehículo</a>
+                </div>
+                <div th:if="${#lists.isEmpty(cliente.vehiculos)}" class="vacio">
+                    <i class="bi bi-car-front" aria-hidden="true"></i>
+                    <p>Este cliente aún no tiene vehículos registrados.</p>
+                </div>
+                <div class="table-responsive" th:unless="${#lists.isEmpty(cliente.vehiculos)}">
+                    <table class="table tabla tabla-adaptable">
+                        <thead><tr><th>Patente</th><th>Vehículo</th><th>Año</th><th></th></tr></thead>
+                        <tbody>
+                        <tr th:each="v : ${cliente.vehiculos}">
+                            <td data-etiqueta="Patente">
+                                <a th:href="@{/vehiculos/{id}(id=${v.id})}" class="text-decoration-none">
+                                    <span th:replace="~{fragmentos :: patente(${v.patente})}"></span></a>
+                            </td>
+                            <td data-etiqueta="Vehículo">
+                                <span th:text="${v.marca + ' ' + v.modelo}"></span>
+                                <span th:if="${!v.activo}" class="etiqueta ms-1">Inactivo</span>
+                            </td>
+                            <td data-etiqueta="Año" th:text="${v.anio} ?: '-'"></td>
+                            <td class="acciones">
+                                <a th:href="@{/vehiculos/{id}(id=${v.id})}" class="btn btn-secundario btn-sm">Historial</a>
+                                <a th:if="${v.activo}" th:href="@{/ordenes/nueva(vehiculoId=${v.id})}" class="btn btn-oscuro btn-sm">Recibir</a>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
         </div>
     </div>
 </main>
-<script th:replace="~{fragmentos :: scripts}"></script>
+<th:block th:replace="~{fragmentos :: pie}"></th:block>
 </body>
 </html>

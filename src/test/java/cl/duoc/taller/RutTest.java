@@ -2,7 +2,7 @@ package cl.duoc.taller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import cl.duoc.taller.clientes.Rut;
+import cl.duoc.taller.util.Rut;
 import org.junit.jupiter.api.Test;
 
 class RutTest {

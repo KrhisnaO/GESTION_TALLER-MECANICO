@@ -2,49 +2,64 @@
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragmentos :: head(${vehiculo.patente})}"></head>
 <body>
-<nav th:replace="~{fragmentos :: nav}"></nav>
-<main class="container py-4">
-    <div th:replace="~{fragmentos :: mensajes}"></div>
-    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+<th:block th:replace="~{fragmentos :: navegacion('clientes')}"></th:block>
+<main class="app-contenido" id="contenido">
+    <th:block th:replace="~{fragmentos :: mensajes}"></th:block>
+
+    <header class="encabezado-pagina">
         <div>
-            <h1 class="h3 mb-1" th:text="${vehiculo.descripcion}"></h1>
-            <div class="text-muted">
-                Cliente: <a th:href="@{/clientes/{id}(id=${vehiculo.cliente.id})}" th:text="${vehiculo.cliente.nombre}"></a>
-                <span th:if="${vehiculo.anio}" th:text="' · Año ' + ${vehiculo.anio}"></span>
-                <span th:if="${vehiculo.color}" th:text="' · ' + ${vehiculo.color}"></span>
-                <span th:if="${!vehiculo.activo}" class="badge bg-secondary ms-1">Inactivo</span>
+            <nav class="migas" aria-label="Ruta">
+                <a th:href="@{/clientes}">Clientes y vehículos</a><i class="bi bi-chevron-right" aria-hidden="true"></i>
+                <a th:href="@{/clientes/{id}(id=${vehiculo.cliente.id})}" th:text="${vehiculo.cliente.nombre}"></a><i class="bi bi-chevron-right" aria-hidden="true"></i>
+                <span th:text="${@fmt.patente(vehiculo.patente)}"></span>
+            </nav>
+            <div class="cabecera-orden">
+                <span th:replace="~{fragmentos :: patente(${vehiculo.patente})}"></span>
+                <h1 th:text="${vehiculo.marca + ' ' + vehiculo.modelo}">Vehículo</h1>
+                <span th:if="${!vehiculo.activo}" class="etiqueta">Inactivo</span>
             </div>
+            <p class="descripcion">
+                <th:block th:if="${vehiculo.anio}">Año <span th:text="${vehiculo.anio}"></span>. </th:block>
+                <th:block th:if="${vehiculo.color}">Color <span th:text="${#strings.toLowerCase(vehiculo.color)}"></span>.</th:block>
+            </p>
         </div>
-        <div class="d-flex gap-2">
-            <a th:if="${vehiculo.activo}" th:href="@{/ordenes/nueva(vehiculoId=${vehiculo.id})}" class="btn btn-primary">Nueva orden</a>
-            <a th:href="@{/vehiculos/{id}/editar(id=${vehiculo.id})}" class="btn btn-outline-secondary">Editar</a>
-            <form th:action="@{/vehiculos/{id}/estado(id=${vehiculo.id})}" method="post">
+        <div class="encabezado-acciones">
+            <a th:if="${vehiculo.activo}" th:href="@{/ordenes/nueva(vehiculoId=${vehiculo.id})}" class="btn btn-primary">
+                <i class="bi bi-plus-lg" aria-hidden="true"></i>Recibir vehículo</a>
+            <a th:href="@{/vehiculos/{id}/editar(id=${vehiculo.id})}" class="btn btn-secundario"><i class="bi bi-pencil" aria-hidden="true"></i>Editar</a>
+            <form th:action="@{/vehiculos/{id}/estado(id=${vehiculo.id})}" method="post"
+                  th:attr="data-confirmar=${vehiculo.activo} ? 'El vehículo quedará inactivo y no podrá ingresar al taller. Su historial se conserva.' : null"
+                  data-confirmar-accion="Desactivar vehículo">
                 <input type="hidden" name="activo" th:value="${!vehiculo.activo}">
-                <button type="submit" class="btn"
-                        th:classappend="${vehiculo.activo} ? 'btn-outline-danger' : 'btn-outline-success'"
+                <button type="submit" class="btn" th:classappend="${vehiculo.activo} ? 'btn-peligro' : 'btn-secundario'"
                         th:text="${vehiculo.activo} ? 'Desactivar' : 'Activar'"></button>
             </form>
         </div>
-    </div>
+    </header>
 
-    <h2 class="h5">Historial de órdenes</h2>
-    <p th:if="${#lists.isEmpty(ordenes)}" class="text-muted">El vehículo no tiene órdenes.</p>
-    <div class="table-responsive" th:unless="${#lists.isEmpty(ordenes)}">
-        <table class="table table-hover align-middle">
-            <thead><tr><th>Orden</th><th>Ingreso</th><th>Motivo</th><th>Km</th><th>Estado</th><th>Entrega</th></tr></thead>
-            <tbody>
-            <tr th:each="o : ${ordenes}">
-                <td><a th:href="@{/ordenes/{id}(id=${o.id})}" th:text="${o.codigo}"></a></td>
-                <td th:text="${@fmt.fecha(o.fechaIngreso)}"></td>
-                <td th:text="${o.motivo}"></td>
-                <td th:text="${#numbers.formatInteger(o.kilometraje, 1, 'POINT')}"></td>
-                <td><span th:replace="~{fragmentos :: estado(${o.estado})}"></span></td>
-                <td th:text="${@fmt.fecha(o.fechaEntrega)}"></td>
-            </tr>
-            </tbody>
-        </table>
-    </div>
+    <section class="panel">
+        <div class="panel-encabezado"><h2>Historial de órdenes</h2></div>
+        <div th:if="${#lists.isEmpty(ordenes)}" class="vacio">
+            <i class="bi bi-clipboard2-check" aria-hidden="true"></i>
+            <p>Este vehículo aún no ha ingresado al taller.</p>
+        </div>
+        <div class="table-responsive" th:unless="${#lists.isEmpty(ordenes)}">
+            <table class="table tabla tabla-adaptable">
+                <thead><tr><th>Orden</th><th>Ingreso</th><th>Motivo</th><th class="text-end">Kilometraje</th><th>Etapa</th><th>Entrega</th></tr></thead>
+                <tbody>
+                <tr th:each="o : ${ordenes}">
+                    <td data-etiqueta="Orden"><a th:href="@{/ordenes/{id}(id=${o.id})}" class="fw-semibold" th:text="${o.codigo}"></a></td>
+                    <td data-etiqueta="Ingreso" th:text="${@fmt.fecha(o.fechaIngreso)}"></td>
+                    <td data-etiqueta="Motivo" th:text="${o.motivo}"></td>
+                    <td data-etiqueta="Kilometraje" class="text-end" th:text="${#numbers.formatInteger(o.kilometraje, 1, 'POINT')} + ' km'"></td>
+                    <td data-etiqueta="Etapa"><span th:replace="~{fragmentos :: estado(${o.estado})}"></span></td>
+                    <td data-etiqueta="Entrega" th:text="${o.fechaEntrega} ? ${@fmt.fecha(o.fechaEntrega)} : '-'"></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
 </main>
-<script th:replace="~{fragmentos :: scripts}"></script>
+<th:block th:replace="~{fragmentos :: pie}"></th:block>
 </body>
 </html>

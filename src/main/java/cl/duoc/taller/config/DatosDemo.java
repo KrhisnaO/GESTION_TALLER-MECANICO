@@ -1,27 +1,27 @@
 package cl.duoc.taller.config;
 
-import cl.duoc.taller.clientes.Cliente;
-import cl.duoc.taller.clientes.ClienteRepository;
-import cl.duoc.taller.clientes.TipoCliente;
-import cl.duoc.taller.clientes.Vehiculo;
-import cl.duoc.taller.clientes.VehiculoRepository;
-import cl.duoc.taller.inventario.MovimientoInventario;
-import cl.duoc.taller.inventario.MovimientoInventarioRepository;
-import cl.duoc.taller.inventario.Repuesto;
-import cl.duoc.taller.inventario.RepuestoRepository;
-import cl.duoc.taller.inventario.TipoMovimiento;
-import cl.duoc.taller.ordenes.Combustible;
-import cl.duoc.taller.ordenes.EstadoOrden;
-import cl.duoc.taller.ordenes.HistorialEstado;
-import cl.duoc.taller.ordenes.HistorialEstadoRepository;
-import cl.duoc.taller.ordenes.Orden;
-import cl.duoc.taller.ordenes.OrdenRepository;
-import cl.duoc.taller.seguridad.Rol;
-import cl.duoc.taller.seguridad.Usuario;
-import cl.duoc.taller.seguridad.UsuarioRepository;
-import cl.duoc.taller.servicios.Modalidad;
-import cl.duoc.taller.servicios.Servicio;
-import cl.duoc.taller.servicios.ServicioRepository;
+import cl.duoc.taller.entity.Cliente;
+import cl.duoc.taller.entity.HistorialEstado;
+import cl.duoc.taller.entity.MovimientoInventario;
+import cl.duoc.taller.entity.Orden;
+import cl.duoc.taller.entity.Repuesto;
+import cl.duoc.taller.entity.Servicio;
+import cl.duoc.taller.entity.Usuario;
+import cl.duoc.taller.entity.Vehiculo;
+import cl.duoc.taller.enums.Combustible;
+import cl.duoc.taller.enums.EstadoOrden;
+import cl.duoc.taller.enums.Modalidad;
+import cl.duoc.taller.enums.Rol;
+import cl.duoc.taller.enums.TipoCliente;
+import cl.duoc.taller.enums.TipoMovimiento;
+import cl.duoc.taller.repository.ClienteRepository;
+import cl.duoc.taller.repository.HistorialEstadoRepository;
+import cl.duoc.taller.repository.MovimientoInventarioRepository;
+import cl.duoc.taller.repository.OrdenRepository;
+import cl.duoc.taller.repository.RepuestoRepository;
+import cl.duoc.taller.repository.ServicioRepository;
+import cl.duoc.taller.repository.UsuarioRepository;
+import cl.duoc.taller.repository.VehiculoRepository;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import org.springframework.boot.CommandLineRunner;
@@ -75,10 +75,10 @@ public class DatosDemo implements CommandLineRunner {
     }
 
     private void cargar() {
-        usuario("admin", "Administración Taller", Rol.ADMIN);
-        usuario("recepcion", "Recepción Taller", Rol.RECEPCION);
-        Usuario mecanico1 = usuario("mecanico1", "Mecánico Uno", Rol.MECANICO);
-        usuario("mecanico2", "Mecánico Dos", Rol.MECANICO);
+        usuario("admin", "Patricia Fuentes Rojas", Rol.ADMIN);
+        usuario("recepcion", "Camila Soto Herrera", Rol.RECEPCION);
+        Usuario mecanico1 = usuario("mecanico1", "Rodrigo Vergara Muñoz", Rol.MECANICO);
+        usuario("mecanico2", "Felipe Contreras Díaz", Rol.MECANICO);
 
         servicio("Cambio de aceite y filtro", Modalidad.FIJO, "25000");
         servicio("Alineación y balanceo", Modalidad.FIJO, "20000");
@@ -89,9 +89,9 @@ public class DatosDemo implements CommandLineRunner {
         Repuesto aceite = repuesto("ACE-10W40", "Aceite 10W40 (litro)", 10, "7900");
         Repuesto pastillas = repuesto("PAS-FRE-01", "Pastillas de freno delanteras", 2, "28000");
 
-        Cliente c1 = cliente(TipoCliente.PERSONA, "11111111-1", "Cliente Demo Uno", "+56900000001");
-        Cliente c2 = cliente(TipoCliente.PERSONA, "22222222-2", "Cliente Demo Dos", "+56900000002");
-        Cliente c3 = cliente(TipoCliente.EMPRESA, "76543210-3", "Transportes Demo SpA", "+56900000003");
+        Cliente c1 = cliente(TipoCliente.PERSONA, "11111111-1", "María José Pérez Lagos", "+56900000001");
+        Cliente c2 = cliente(TipoCliente.PERSONA, "22222222-2", "Juan Carlos Rivas Torres", "+56900000002");
+        Cliente c3 = cliente(TipoCliente.EMPRESA, "76543210-3", "Transportes Cordillera Central SpA", "+56900000003");
 
         Vehiculo v1 = vehiculo(c1, "ABCD12", "Toyota", "Yaris", 2018);
         vehiculo(c1, "EFGH34", "Chevrolet", "Sail", 2016);

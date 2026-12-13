@@ -2,49 +2,61 @@
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragmentos :: head('Vehículo')}"></head>
 <body>
-<nav th:replace="~{fragmentos :: nav}"></nav>
-<main class="container py-4" style="max-width: 640px;">
-    <div th:replace="~{fragmentos :: mensajes}"></div>
-    <h1 class="h3 mb-1" th:text="${vehiculoId} ? 'Editar vehículo' : 'Nuevo vehículo'"></h1>
-    <p class="text-muted" th:text="'Cliente: ' + ${cliente.nombre}"></p>
+<th:block th:replace="~{fragmentos :: navegacion('clientes')}"></th:block>
+<main class="app-contenido" id="contenido">
+    <th:block th:replace="~{fragmentos :: mensajes}"></th:block>
+
+    <header class="encabezado-pagina">
+        <div>
+            <nav class="migas" aria-label="Ruta">
+                <a th:href="@{/clientes}">Clientes y vehículos</a><i class="bi bi-chevron-right" aria-hidden="true"></i>
+                <a th:href="@{/clientes/{id}(id=${cliente.id})}" th:text="${cliente.nombre}"></a><i class="bi bi-chevron-right" aria-hidden="true"></i>
+                <span th:text="${vehiculoId} ? 'Editar vehículo' : 'Nuevo vehículo'"></span>
+            </nav>
+            <h1 th:text="${vehiculoId} ? 'Editar vehículo' : 'Nuevo vehículo'">Vehículo</h1>
+        </div>
+    </header>
+
     <form th:action="${vehiculoId} ? @{/vehiculos/{id}/editar(id=${vehiculoId})} : @{/clientes/{id}/vehiculos/nuevo(id=${cliente.id})}"
-          th:object="${form}" method="post" class="card card-body">
-        <div class="row">
-            <div class="col-md-4 mb-3">
-                <label for="patente" class="form-label">Patente</label>
-                <input type="text" id="patente" th:field="*{patente}" class="form-control text-uppercase"
-                       th:classappend="${#fields.hasErrors('patente')} ? 'is-invalid'">
-                <div class="invalid-feedback" th:errors="*{patente}"></div>
-            </div>
-            <div class="col-md-4 mb-3">
-                <label for="marca" class="form-label">Marca</label>
-                <input type="text" id="marca" th:field="*{marca}" class="form-control"
-                       th:classappend="${#fields.hasErrors('marca')} ? 'is-invalid'">
-                <div class="invalid-feedback" th:errors="*{marca}"></div>
-            </div>
-            <div class="col-md-4 mb-3">
-                <label for="modelo" class="form-label">Modelo</label>
-                <input type="text" id="modelo" th:field="*{modelo}" class="form-control"
-                       th:classappend="${#fields.hasErrors('modelo')} ? 'is-invalid'">
-                <div class="invalid-feedback" th:errors="*{modelo}"></div>
-            </div>
-            <div class="col-md-4 mb-3">
-                <label for="anio" class="form-label">Año</label>
-                <input type="number" id="anio" th:field="*{anio}" class="form-control"
-                       th:classappend="${#fields.hasErrors('anio')} ? 'is-invalid'">
-                <div class="invalid-feedback" th:errors="*{anio}"></div>
-            </div>
-            <div class="col-md-4 mb-3">
-                <label for="color" class="form-label">Color</label>
-                <input type="text" id="color" th:field="*{color}" class="form-control">
+          th:object="${form}" method="post" class="panel formulario">
+        <div class="panel-cuerpo">
+            <div class="row g-3">
+                <div class="col-sm-4">
+                    <label for="patente" class="form-label">Patente</label>
+                    <input type="text" id="patente" th:field="*{patente}" class="form-control text-uppercase" maxlength="8"
+                           placeholder="ABCD12" autocomplete="off" th:classappend="${#fields.hasErrors('patente')} ? 'is-invalid'">
+                    <div class="invalid-feedback" th:errors="*{patente}"></div>
+                </div>
+                <div class="col-sm-4">
+                    <label for="marca" class="form-label">Marca</label>
+                    <input type="text" id="marca" th:field="*{marca}" class="form-control"
+                           th:classappend="${#fields.hasErrors('marca')} ? 'is-invalid'">
+                    <div class="invalid-feedback" th:errors="*{marca}"></div>
+                </div>
+                <div class="col-sm-4">
+                    <label for="modelo" class="form-label">Modelo</label>
+                    <input type="text" id="modelo" th:field="*{modelo}" class="form-control"
+                           th:classappend="${#fields.hasErrors('modelo')} ? 'is-invalid'">
+                    <div class="invalid-feedback" th:errors="*{modelo}"></div>
+                </div>
+                <div class="col-sm-4">
+                    <label for="anio" class="form-label">Año</label>
+                    <input type="number" id="anio" th:field="*{anio}" class="form-control" inputmode="numeric"
+                           th:classappend="${#fields.hasErrors('anio')} ? 'is-invalid'">
+                    <div class="invalid-feedback" th:errors="*{anio}"></div>
+                </div>
+                <div class="col-sm-4">
+                    <label for="color" class="form-label">Color</label>
+                    <input type="text" id="color" th:field="*{color}" class="form-control">
+                </div>
             </div>
         </div>
-        <div class="d-flex gap-2">
-            <button type="submit" class="btn btn-primary">Guardar</button>
-            <a th:href="${vehiculoId} ? @{/vehiculos/{id}(id=${vehiculoId})} : @{/clientes/{id}(id=${cliente.id})}" class="btn btn-outline-secondary">Cancelar</a>
+        <div class="panel-pie acciones-formulario">
+            <button type="submit" class="btn btn-primary">Guardar vehículo</button>
+            <a th:href="${vehiculoId} ? @{/vehiculos/{id}(id=${vehiculoId})} : @{/clientes/{id}(id=${cliente.id})}" class="btn btn-secundario">Cancelar</a>
         </div>
     </form>
 </main>
-<script th:replace="~{fragmentos :: scripts}"></script>
+<th:block th:replace="~{fragmentos :: pie}"></th:block>
 </body>
 </html>

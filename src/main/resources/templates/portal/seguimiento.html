@@ -4,40 +4,66 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
-    <title>Seguimiento de su vehículo</title>
-    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.3/css/bootstrap.min.css}">
+    <meta name="theme-color" content="#1e2a32">
+    <title>Seguimiento de su vehículo | Taller mecánico</title>
+    <link rel="stylesheet" th:href="@{/vendor/bootstrap/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/vendor/bootstrap-icons/bootstrap-icons.min.css}">
     <link rel="stylesheet" th:href="@{/css/taller.css}">
 </head>
-<body class="bg-light">
-<main class="container py-4" style="max-width: 820px;">
-    <div th:replace="~{fragmentos :: mensajes}"></div>
+<body>
+<header class="portal-barra">
+    <div class="contenedor">
+        <span class="marca">
+            <span class="marca-simbolo"><i class="bi bi-wrench-adjustable" aria-hidden="true"></i></span>
+            <span class="marca-nombre">Taller mecánico
+                <span class="marca-detalle">Seguimiento de su vehículo</span>
+            </span>
+        </span>
+    </div>
+</header>
 
-    <div class="card mb-3">
-        <div class="card-body">
-            <h1 class="h4 mb-1">Seguimiento de su vehículo</h1>
-            <div class="mb-2" th:text="${r.orden.vehiculo.descripcion}"></div>
-            <div class="d-flex flex-wrap align-items-center gap-2">
-                <span class="text-muted">Estado actual:</span>
-                <span th:replace="~{fragmentos :: estado(${r.orden.estado})}"></span>
-            </div>
-            <div class="small text-muted mt-2">
-                Orden <span th:text="${r.orden.codigo}"></span> · ingreso <span th:text="${@fmt.fecha(r.orden.fechaIngreso)}"></span>
-                <span th:if="${r.orden.fechaEntrega}" th:text="' · entregado ' + ${@fmt.fecha(r.orden.fechaEntrega)}"></span>
+<main class="contenedor portal-principal" id="contenido">
+    <th:block th:replace="~{fragmentos :: mensajes}"></th:block>
+
+    <section class="portal-vehiculo">
+        <span class="patente patente-grande" th:text="${@fmt.patente(r.orden.vehiculo.patente)}"
+              th:attr="aria-label='Patente ' + ${r.orden.vehiculo.patente}">AB·CD·12</span>
+        <div>
+            <h1 th:text="${r.orden.vehiculo.marca + ' ' + r.orden.vehiculo.modelo}">Vehículo</h1>
+            <div class="texto-ayuda">
+                Orden <span th:text="${r.orden.codigo}"></span>, ingresada el <span th:text="${@fmt.fecha(r.orden.fechaIngreso)}"></span>
             </div>
         </div>
-    </div>
+    </section>
 
-    <section class="card mb-3" th:unless="${#lists.isEmpty(r.presupuestos)}">
-        <div class="card-body">
-            <h2 class="h5">Presupuestos</h2>
-            <div th:each="p : ${r.presupuestos}" class="border rounded p-3 mb-3">
-                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-                    <strong th:text="'Versión ' + ${p.numeroVersion}"></strong>
-                    <span class="badge text-bg-light border" th:text="${p.estado.etiqueta}"></span>
+    <section class="panel">
+        <div class="panel-cuerpo">
+            <p class="texto-ayuda mb-1">Estado actual</p>
+            <p class="portal-estado" th:switch="${r.orden.estado.name()}">
+                <span th:case="'RECIBIDA'">Su vehículo fue recibido en el taller</span>
+                <span th:case="'EN_DIAGNOSTICO'">Estamos revisando su vehículo</span>
+                <span th:case="'ESPERANDO_APROBACION'">El presupuesto espera su aprobación</span>
+                <span th:case="'EN_REPARACION'">Su vehículo está en reparación</span>
+                <span th:case="'LISTA'">Su vehículo está listo para retiro</span>
+                <span th:case="'ENTREGADA'" th:text="'Vehículo entregado el ' + ${@fmt.fecha(r.orden.fechaEntrega)}"></span>
+            </p>
+            <th:block th:replace="~{fragmentos :: recorrido(${etapas}, ${r.orden.estado})}"></th:block>
+        </div>
+    </section>
+
+    <section th:unless="${#lists.isEmpty(r.presupuestos)}" class="panel">
+        <div class="panel-encabezado"><h2>Presupuesto</h2></div>
+        <div class="panel-cuerpo">
+            <article th:each="p : ${r.presupuestos}" class="presupuesto-cliente"
+                     th:classappend="${p.estado.name() == 'AUTORIZADO'} ? 'pendiente'">
+                <div class="panel-encabezado">
+                    <h3 class="h5 mb-0" th:text="'Versión ' + ${p.numeroVersion}">Versión</h3>
+                    <span class="etiqueta" th:text="${p.estado.name() == 'AUTORIZADO'} ? 'Pendiente de su decisión' : ${p.estado.etiqueta}"
+                          th:classappend="${p.estado.name() == 'APROBADO'} ? 'etiqueta-exito' : (${p.estado.name() == 'RECHAZADO'} ? 'etiqueta-peligro' : 'etiqueta-aviso')"></span>
                 </div>
                 <div class="table-responsive">
-                    <table class="table table-sm mb-2">
-                        <thead><tr><th>Detalle</th><th class="text-end">Cant.</th><th class="text-end">Subtotal</th></tr></thead>
+                    <table class="table tabla">
+                        <thead><tr><th>Detalle</th><th class="text-end">Cantidad</th><th class="text-end">Subtotal</th></tr></thead>
                         <tbody>
                         <tr th:each="d : ${p.detalles}">
                             <td th:text="${d.descripcion}"></td>
@@ -46,66 +72,75 @@
                         </tr>
                         </tbody>
                         <tfoot>
-                        <tr><td colspan="2" class="text-end">Neto</td><td class="text-end" th:text="${@fmt.pesos(p.neto)}"></td></tr>
-                        <tr><td colspan="2" class="text-end">IVA</td><td class="text-end" th:text="${@fmt.pesos(p.impuesto)}"></td></tr>
+                        <tr><td colspan="2" class="text-end texto-ayuda">Neto</td><td class="text-end" th:text="${@fmt.pesos(p.neto)}"></td></tr>
+                        <tr><td colspan="2" class="text-end texto-ayuda">IVA</td><td class="text-end" th:text="${@fmt.pesos(p.impuesto)}"></td></tr>
                         <tr><th colspan="2" class="text-end">Total</th><th class="text-end" th:text="${@fmt.pesos(p.total)}"></th></tr>
                         </tfoot>
                     </table>
                 </div>
-                <a th:href="@{/seguimiento/{t}/presupuestos/{p}/pdf(t=${token},p=${p.id})}" target="_blank"
-                   class="btn btn-sm btn-outline-secondary">Descargar PDF</a>
-
-                <form th:if="${p.estado.name() == 'AUTORIZADO'}" method="post"
-                      th:action="@{/seguimiento/{t}/presupuestos/{p}/decision(t=${token},p=${p.id})}" class="mt-3">
-                    <div class="form-check mb-2">
+                <div class="px-3 pb-3 pt-2">
+                    <a th:href="@{/seguimiento/{t}/presupuestos/{p}/pdf(t=${token},p=${p.id})}" target="_blank" rel="noopener"
+                       class="btn btn-secundario btn-sm"><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i>Descargar PDF</a>
+                    <span th:if="${p.fechaDecision}" class="texto-ayuda ms-2"
+                          th:text="'Decisión registrada el ' + ${@fmt.fecha(p.fechaDecision)}"></span>
+                </div>
+                <form th:if="${p.estado.name() == 'AUTORIZADO'}" method="post" class="decision"
+                      th:action="@{/seguimiento/{t}/presupuestos/{p}/decision(t=${token},p=${p.id})}">
+                    <div class="form-check mb-3">
                         <input class="form-check-input" type="checkbox" name="confirmado" value="true"
-                               th:id="'confirmado' + ${p.id}" required>
-                        <label class="form-check-label" th:for="'confirmado' + ${p.id}">
+                               th:id="'confirmado-' + ${p.id}" required>
+                        <label class="form-check-label" th:for="'confirmado-' + ${p.id}">
                             Revisé el presupuesto completo y entiendo que mi decisión queda registrada.
                         </label>
                     </div>
-                    <div class="d-flex gap-2">
-                        <button type="submit" name="aprobado" value="true" class="btn btn-success">Aprobar presupuesto</button>
-                        <button type="submit" name="aprobado" value="false" class="btn btn-outline-danger">Rechazar</button>
+                    <div class="d-flex flex-wrap gap-2">
+                        <button type="submit" name="aprobado" value="true" class="btn btn-aprobar">Aprobar presupuesto</button>
+                        <button type="submit" name="aprobado" value="false" class="btn btn-peligro">Rechazar</button>
                     </div>
                 </form>
-                <div th:if="${p.fechaDecision}" class="small text-muted mt-2"
-                     th:text="'Decisión registrada el ' + ${@fmt.fecha(p.fechaDecision)}"></div>
-            </div>
+            </article>
         </div>
     </section>
 
-    <section class="card mb-3" th:unless="${#lists.isEmpty(r.notas) and #lists.isEmpty(r.archivos)}">
-        <div class="card-body">
-            <h2 class="h5">Avances</h2>
-            <div th:each="n : ${r.notas}" class="border-start border-3 ps-2 mb-2">
-                <div class="texto-preformateado" th:text="${n.texto}"></div>
-                <div class="small text-muted" th:text="${@fmt.fecha(n.fechaPublicacion)}"></div>
-            </div>
-            <div class="d-flex flex-wrap gap-3 mt-2">
-                <a th:each="a : ${r.archivos}" th:href="@{/seguimiento/{t}/archivos/{a}(t=${token},a=${a.id})}" target="_blank">
-                    <img th:src="@{/seguimiento/{t}/archivos/{a}(t=${token},a=${a.id})}" class="foto-miniatura" alt="Foto del trabajo">
+    <section th:unless="${#lists.isEmpty(r.notas) and #lists.isEmpty(r.archivos)}" class="panel">
+        <div class="panel-encabezado"><h2>Avances del trabajo</h2></div>
+        <div class="panel-cuerpo">
+            <ol class="bitacora" th:unless="${#lists.isEmpty(r.notas)}">
+                <li th:each="n : ${r.notas}">
+                    <div class="meta" th:text="${@fmt.fecha(n.fechaPublicacion)}"></div>
+                    <div class="texto-preformateado" th:text="${n.texto}"></div>
+                </li>
+            </ol>
+            <div class="galeria mt-3" th:unless="${#lists.isEmpty(r.archivos)}">
+                <a th:each="a : ${r.archivos}" th:href="@{/seguimiento/{t}/archivos/{a}(t=${token},a=${a.id})}" target="_blank" rel="noopener">
+                    <img th:src="@{/seguimiento/{t}/archivos/{a}(t=${token},a=${a.id})}" alt="Foto del trabajo realizado" loading="lazy">
                 </a>
             </div>
         </div>
     </section>
 
-    <section class="card mb-3" th:if="${r.totalAprobado.signum() > 0}">
-        <div class="card-body">
-            <h2 class="h5">Pagos</h2>
-            <div class="row text-center mb-2">
-                <div class="col"><div class="small text-muted">Total aprobado</div><div class="fw-semibold" th:text="${@fmt.pesos(r.totalAprobado)}"></div></div>
-                <div class="col"><div class="small text-muted">Pagado</div><div class="fw-semibold" th:text="${@fmt.pesos(r.totalPagado)}"></div></div>
-                <div class="col"><div class="small text-muted">Saldo</div><div class="fw-semibold" th:text="${@fmt.pesos(r.saldo)}"></div></div>
+    <section th:if="${r.totalAprobado.signum() > 0}" class="panel">
+        <div class="panel-encabezado"><h2>Pagos</h2></div>
+        <div class="panel-cuerpo">
+            <div class="resumen-montos">
+                <div><span>Total aprobado</span><strong th:text="${@fmt.pesos(r.totalAprobado)}"></strong></div>
+                <div><span>Pagado</span><strong th:text="${@fmt.pesos(r.totalPagado)}"></strong></div>
+                <div th:classappend="${r.saldo.signum() > 0} ? 'pendiente' : 'saldado'">
+                    <span>Saldo</span><strong th:text="${@fmt.pesos(r.saldo)}"></strong>
+                </div>
             </div>
-            <ul class="list-unstyled small mb-0">
-                <li th:each="pg : ${r.pagos}"
-                    th:text="${@fmt.fecha(pg.fechaPago)} + ' · ' + ${pg.metodo.etiqueta} + ' · ' + ${@fmt.pesos(pg.monto)}"></li>
+            <ul class="list-unstyled mb-0" th:unless="${#lists.isEmpty(r.pagos)}">
+                <li th:each="pg : ${r.pagos}" class="d-flex justify-content-between py-2 border-bottom">
+                    <span><span th:text="${@fmt.fecha(pg.fechaPago)}"></span>
+                        <span class="texto-ayuda" th:text="${pg.metodo.etiqueta}"></span></span>
+                    <strong th:text="${@fmt.pesos(pg.monto)}"></strong>
+                </li>
             </ul>
         </div>
     </section>
 
-    <p class="small text-muted text-center">Este enlace es personal. No lo comparta.</p>
+    <p class="pie-portal">Este enlace es personal y tiene fecha de vencimiento. No lo comparta.</p>
 </main>
+<th:block th:replace="~{fragmentos :: pie}"></th:block>
 </body>
 </html>

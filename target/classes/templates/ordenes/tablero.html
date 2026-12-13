@@ -2,55 +2,84 @@
 <html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head th:replace="~{fragmentos :: head('Órdenes')}"></head>
 <body>
-<nav th:replace="~{fragmentos :: nav}"></nav>
-<main class="container-fluid py-4 px-lg-4">
-    <div th:replace="~{fragmentos :: mensajes}"></div>
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-        <h1 class="h3 mb-0">
-            <span sec:authorize="hasRole('MECANICO')">Mis trabajos</span>
-            <span sec:authorize="!hasRole('MECANICO')">Órdenes en curso</span>
-        </h1>
-        <a sec:authorize="hasAnyRole('ADMIN','RECEPCION')" th:href="@{/ordenes/nueva}" class="btn btn-primary">Recibir vehículo</a>
+<th:block th:replace="~{fragmentos :: navegacion('ordenes')}"></th:block>
+<main class="app-contenido" id="contenido">
+    <th:block th:replace="~{fragmentos :: mensajes}"></th:block>
+
+    <header class="encabezado-pagina">
+        <div>
+            <h1 sec:authorize="hasRole('MECANICO')">Mis trabajos</h1>
+            <h1 sec:authorize="!hasRole('MECANICO')">Órdenes en curso</h1>
+            <p class="descripcion" sec:authorize="hasRole('MECANICO')">Vehículos asignados a usted, ordenados por fecha de ingreso.</p>
+            <p class="descripcion" sec:authorize="!hasRole('MECANICO')">Vehículos en el taller, agrupados según la etapa en que se encuentran.</p>
+        </div>
+        <div class="encabezado-acciones" sec:authorize="hasAnyRole('ADMIN','RECEPCION')">
+            <a th:href="@{/ordenes/nueva}" class="btn btn-primary">
+                <i class="bi bi-plus-lg" aria-hidden="true"></i>Recibir vehículo
+            </a>
+        </div>
+    </header>
+
+    <div class="herramientas-tablero">
+        <div class="buscador">
+            <label for="filtro-tablero" class="visually-hidden">Filtrar órdenes</label>
+            <div class="input-group">
+                <span class="input-group-text"><i class="bi bi-search" aria-hidden="true"></i></span>
+                <input type="search" id="filtro-tablero" class="form-control"
+                       placeholder="Filtrar por patente, motivo o mecánico">
+            </div>
+        </div>
     </div>
 
-    <div class="tablero mb-4">
-        <section class="columna" th:each="col : ${columnas}">
-            <h2 class="h6 d-flex justify-content-between">
-                <span th:text="${col.key.etiqueta}"></span>
-                <span class="badge text-bg-secondary" th:text="${#lists.size(col.value)}"></span>
-            </h2>
-            <a th:each="o : ${col.value}" th:href="@{/ordenes/{id}(id=${o.id})}" class="tarjeta">
-                <div class="d-flex justify-content-between">
-                    <strong th:text="${o.vehiculo.patente}"></strong>
-                    <small class="text-muted" th:text="${o.codigo}"></small>
-                </div>
-                <div class="small text-truncate" th:text="${o.motivo}"></div>
-                <div class="small text-muted">
-                    <span th:text="${o.mecanico} ? ${o.mecanico.nombre} : 'Sin asignar'"></span>
-                    · <span th:text="${#temporals.format(o.fechaIngreso, 'dd-MM HH:mm')}"></span>
-                </div>
-            </a>
+    <div class="tablero" aria-label="Órdenes por etapa">
+        <section class="columna" th:each="col : ${columnas}" th:classappend="'estado-' + ${col.key.name()}"
+                 th:attr="aria-labelledby='columna-' + ${col.key.name()}">
+            <div class="columna-encabezado">
+                <h2 th:id="'columna-' + ${col.key.name()}" th:text="${col.key.etiqueta}">Etapa</h2>
+                <span class="contador" th:text="${#lists.size(col.value)}">0</span>
+            </div>
+            <div class="columna-lista">
+                <p th:if="${#lists.isEmpty(col.value)}" class="columna-vacia">Sin órdenes en esta etapa.</p>
+                <a th:each="o : ${col.value}" th:href="@{/ordenes/{id}(id=${o.id})}" class="ficha"
+                   th:attr="data-busqueda=${@fmt.busqueda(o)}">
+                    <div class="ficha-cabecera">
+                        <span th:replace="~{fragmentos :: patente(${o.vehiculo.patente})}"></span>
+                        <span class="ficha-codigo" th:text="${o.codigo}">OT-00001</span>
+                    </div>
+                    <div class="ficha-motivo" th:text="${o.motivo}">Motivo</div>
+                    <div class="ficha-pie">
+                        <span><i class="bi bi-person" aria-hidden="true"></i><span
+                                th:text="${o.mecanico} ? ${o.mecanico.nombre} : 'Sin asignar'"></span></span>
+                        <span><i class="bi bi-clock" aria-hidden="true"></i><span
+                                th:text="${@fmt.antiguedad(o.fechaIngreso)}"></span></span>
+                    </div>
+                </a>
+            </div>
         </section>
     </div>
 
-    <div sec:authorize="!hasRole('MECANICO')" th:unless="${#lists.isEmpty(entregadas)}">
-        <h2 class="h5">Entregadas recientemente</h2>
+    <section class="panel mt-4" sec:authorize="!hasRole('MECANICO')" th:unless="${#lists.isEmpty(entregadas)}">
+        <div class="panel-encabezado">
+            <h2>Entregadas recientemente</h2>
+        </div>
         <div class="table-responsive">
-            <table class="table table-sm align-middle">
-                <thead><tr><th>Orden</th><th>Vehículo</th><th>Cliente</th><th>Ingreso</th><th>Entrega</th></tr></thead>
+            <table class="table tabla tabla-adaptable">
+                <thead>
+                <tr><th>Orden</th><th>Patente</th><th>Cliente</th><th>Ingreso</th><th>Entrega</th></tr>
+                </thead>
                 <tbody>
                 <tr th:each="o : ${entregadas}">
-                    <td><a th:href="@{/ordenes/{id}(id=${o.id})}" th:text="${o.codigo}"></a></td>
-                    <td th:text="${o.vehiculo.patente}"></td>
-                    <td th:text="${o.vehiculo.cliente.nombre}"></td>
-                    <td th:text="${@fmt.fecha(o.fechaIngreso)}"></td>
-                    <td th:text="${@fmt.fecha(o.fechaEntrega)}"></td>
+                    <td data-etiqueta="Orden"><a th:href="@{/ordenes/{id}(id=${o.id})}" th:text="${o.codigo}"></a></td>
+                    <td data-etiqueta="Patente"><span th:replace="~{fragmentos :: patente(${o.vehiculo.patente})}"></span></td>
+                    <td data-etiqueta="Cliente" th:text="${o.vehiculo.cliente.nombre}"></td>
+                    <td data-etiqueta="Ingreso" th:text="${@fmt.fecha(o.fechaIngreso)}"></td>
+                    <td data-etiqueta="Entrega" th:text="${@fmt.fecha(o.fechaEntrega)}"></td>
                 </tr>
                 </tbody>
             </table>
         </div>
-    </div>
+    </section>
 </main>
-<script th:replace="~{fragmentos :: scripts}"></script>
+<th:block th:replace="~{fragmentos :: pie}"></th:block>
 </body>
 </html>

@@ -2,391 +2,495 @@
 <html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head th:replace="~{fragmentos :: head(${orden.codigo})}"></head>
 <body>
-<nav th:replace="~{fragmentos :: nav}"></nav>
-<main class="container py-4">
-    <div th:replace="~{fragmentos :: mensajes}"></div>
+<th:block th:replace="~{fragmentos :: navegacion('ordenes')}"></th:block>
+<main class="app-contenido" id="contenido">
+    <th:block th:replace="~{fragmentos :: mensajes}"></th:block>
 
-    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+    <header class="encabezado-pagina">
         <div>
-            <h1 class="h3 mb-1">
-                <span th:text="${orden.codigo}"></span>
+            <nav class="migas" aria-label="Ruta">
+                <a th:href="@{/ordenes}">Órdenes</a><i class="bi bi-chevron-right" aria-hidden="true"></i><span th:text="${orden.codigo}"></span>
+            </nav>
+            <div class="cabecera-orden">
+                <span th:replace="~{fragmentos :: patente(${orden.vehiculo.patente})}"></span>
+                <h1 th:text="${orden.vehiculo.marca + ' ' + orden.vehiculo.modelo}">Vehículo</h1>
                 <span th:replace="~{fragmentos :: estado(${orden.estado})}"></span>
-            </h1>
-            <div>
-                <a th:if="${gestion}" th:href="@{/vehiculos/{id}(id=${orden.vehiculo.id})}" th:text="${orden.vehiculo.descripcion}"></a>
-                <span th:unless="${gestion}" th:text="${orden.vehiculo.descripcion}"></span>
-                <span class="text-muted" th:if="${gestion}" th:text="' · ' + ${orden.vehiculo.cliente.nombre}"></span>
             </div>
+            <p class="descripcion">
+                <span th:text="${orden.codigo}"></span>
+                <th:block th:if="${gestion}"> de
+                    <a th:href="@{/clientes/{id}(id=${orden.vehiculo.cliente.id})}" th:text="${orden.vehiculo.cliente.nombre}"></a>
+                </th:block>,
+                ingresada el <span th:text="${@fmt.fecha(orden.fechaIngreso)}"></span>
+            </p>
         </div>
-        <a th:href="@{/ordenes}" class="btn btn-outline-secondary">Volver al tablero</a>
-    </div>
+    </header>
 
-    <div class="row g-3">
-        <div class="col-lg-8">
-
-            <section class="card mb-3">
-                <div class="card-body">
-                    <h2 class="h5">Recepción</h2>
-                    <dl class="row mb-0">
-                        <dt class="col-sm-4">Ingreso</dt>
-                        <dd class="col-sm-8" th:text="${@fmt.fecha(orden.fechaIngreso)} + ' por ' + ${orden.recibidoPor}"></dd>
-                        <dt class="col-sm-4">Motivo</dt>
-                        <dd class="col-sm-8 texto-preformateado" th:text="${orden.motivo}"></dd>
-                        <dt class="col-sm-4">Kilometraje</dt>
-                        <dd class="col-sm-8" th:text="${#numbers.formatInteger(orden.kilometraje, 1, 'POINT')} + ' km'"></dd>
-                        <dt class="col-sm-4">Combustible</dt>
-                        <dd class="col-sm-8" th:text="${orden.combustible.etiqueta}"></dd>
-                        <dt class="col-sm-4">Pertenencias</dt>
-                        <dd class="col-sm-8" th:text="${orden.pertenencias} ?: 'No informadas'"></dd>
-                        <dt class="col-sm-4">Mecánico</dt>
-                        <dd class="col-sm-8" th:text="${orden.mecanico} ? ${orden.mecanico.nombre} : 'Sin asignar'"></dd>
-                        <th:block th:if="${orden.fechaEntrega}">
-                            <dt class="col-sm-4">Entrega</dt>
-                            <dd class="col-sm-8" th:text="${@fmt.fecha(orden.fechaEntrega)}"></dd>
-                        </th:block>
-                    </dl>
-                    <form th:if="${gestion and orden.abierta}" th:action="@{/ordenes/{id}/asignar(id=${orden.id})}"
-                          method="post" class="row g-2 align-items-end mt-2">
-                        <div class="col-sm-8">
-                            <label for="mecanicoId" class="form-label small">Asignar mecánico</label>
-                            <select id="mecanicoId" name="mecanicoId" class="form-select form-select-sm" required>
-                                <option value="">Seleccione</option>
-                                <option th:each="m : ${mecanicos}" th:value="${m.id}" th:text="${m.nombre}"
-                                        th:selected="${orden.mecanico != null and orden.mecanico.id == m.id}"></option>
-                            </select>
-                        </div>
-                        <div class="col-sm-4">
-                            <button type="submit" class="btn btn-sm btn-outline-primary w-100">Asignar</button>
-                        </div>
-                    </form>
-                </div>
-            </section>
-
-            <section class="card mb-3" id="diagnostico">
-                <div class="card-body">
-                    <h2 class="h5">Diagnóstico</h2>
-                    <p th:if="${#lists.isEmpty(diagnosticos)}" class="text-muted">Sin diagnóstico registrado.</p>
-                    <div th:each="d : ${diagnosticos}" class="border-start border-3 ps-2 mb-2">
-                        <div class="texto-preformateado" th:text="${d.descripcion}"></div>
-                        <div class="small text-muted" th:text="${d.autor} + ' · ' + ${@fmt.fecha(d.fecha)}"></div>
-                    </div>
-                    <form th:if="${puedeTrabajoTecnico and orden.abierta}" th:action="@{/ordenes/{id}/diagnosticos(id=${orden.id})}" method="post">
-                        <label for="descripcion" class="form-label small">Registrar diagnóstico</label>
-                        <textarea id="descripcion" name="descripcion" class="form-control mb-2" rows="3" maxlength="2000" required></textarea>
-                        <button type="submit" class="btn btn-sm btn-primary">Guardar diagnóstico</button>
-                    </form>
-                </div>
-            </section>
-
-            <section class="card mb-3" id="presupuestos">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-center mb-2">
-                        <h2 class="h5 mb-0">Presupuestos</h2>
-                        <form th:if="${gestion and orden.abierta}" th:action="@{/ordenes/{id}/presupuestos(id=${orden.id})}" method="post">
-                            <button type="submit" class="btn btn-sm btn-primary"
-                                    th:text="${#lists.isEmpty(presupuestos)} ? 'Crear presupuesto' : 'Nueva versión'"></button>
-                        </form>
-                    </div>
-                    <p th:if="${#lists.isEmpty(presupuestos)}" class="text-muted">Sin presupuestos.</p>
-                    <div class="table-responsive" th:unless="${#lists.isEmpty(presupuestos)}">
-                        <table class="table table-sm align-middle mb-0">
-                            <thead><tr><th>Versión</th><th>Estado</th><th class="text-end">Total</th><th></th></tr></thead>
-                            <tbody>
-                            <tr th:each="p : ${presupuestos}" th:classappend="${vigente != null and vigente.id == p.id} ? 'table-success'">
-                                <td>
-                                    <span th:text="'v' + ${p.numeroVersion}"></span>
-                                    <span th:if="${vigente != null and vigente.id == p.id}" class="badge bg-success ms-1">Vigente</span>
-                                </td>
-                                <td th:text="${p.estado.etiqueta}"></td>
-                                <td class="text-end" th:text="${@fmt.pesos(p.total)}"></td>
-                                <td class="text-end text-nowrap">
-                                    <a th:href="@{/presupuestos/{id}(id=${p.id})}" class="btn btn-sm btn-outline-secondary">Ver</a>
-                                    <a th:href="@{/presupuestos/{id}/pdf(id=${p.id})}" class="btn btn-sm btn-outline-secondary" target="_blank">PDF</a>
-                                </td>
-                            </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </section>
-
-            <section class="card mb-3" id="avances">
-                <div class="card-body">
-                    <h2 class="h5">Avances y fotos</h2>
-                    <p class="small text-muted">Lo que se guarda aquí es interno. El cliente solo ve lo que recepción o administración publica.</p>
-
-                    <div th:each="n : ${notas}" class="border rounded p-2 mb-2">
-                        <div class="texto-preformateado" th:text="${n.texto}"></div>
-                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-1">
-                            <div class="small text-muted">
-                                <span th:text="${n.autor} + ' · ' + ${@fmt.fecha(n.fecha)}"></span>
-                                <span th:if="${n.publicada}" class="badge bg-info text-dark ms-1"
-                                      th:text="'Publicada por ' + ${n.publicadaPor} + ' el ' + ${@fmt.fecha(n.fechaPublicacion)}"></span>
-                            </div>
-                            <form th:if="${gestion}" th:action="@{/ordenes/{id}/notas/{n}/publicacion(id=${orden.id},n=${n.id})}" method="post">
-                                <input type="hidden" name="publicar" th:value="${!n.publicada}">
-                                <button type="submit" class="btn btn-sm"
-                                        th:classappend="${n.publicada} ? 'btn-outline-warning' : 'btn-outline-info'"
-                                        th:text="${n.publicada} ? 'Retirar del portal' : 'Publicar al cliente'"></button>
-                            </form>
-                        </div>
-                    </div>
-
-                    <form th:if="${orden.abierta}" th:action="@{/ordenes/{id}/notas(id=${orden.id})}" method="post" class="mb-3">
-                        <label for="texto" class="form-label small">Nueva nota de avance</label>
-                        <textarea id="texto" name="texto" class="form-control mb-2" rows="2" maxlength="1000" required></textarea>
-                        <button type="submit" class="btn btn-sm btn-outline-primary">Guardar nota</button>
-                    </form>
-
-                    <div class="d-flex flex-wrap gap-3 mb-3">
-                        <figure th:each="a : ${archivos}" class="mb-0">
-                            <a th:href="@{/ordenes/{id}/archivos/{a}(id=${orden.id},a=${a.id})}" target="_blank">
-                                <img th:src="@{/ordenes/{id}/archivos/{a}(id=${orden.id},a=${a.id})}" class="foto-miniatura"
-                                     th:alt="${a.nombreOriginal}">
-                            </a>
-                            <figcaption class="small text-muted">
-                                <div th:text="${a.autor} + ' · ' + ${@fmt.fecha(a.fecha)}"></div>
-                                <span th:if="${a.publicado}" class="badge bg-info text-dark">Publicada</span>
-                                <form th:if="${gestion}" th:action="@{/ordenes/{id}/archivos/{a}/publicacion(id=${orden.id},a=${a.id})}"
-                                      method="post" class="mt-1">
-                                    <input type="hidden" name="publicar" th:value="${!a.publicado}">
-                                    <button type="submit" class="btn btn-sm"
-                                            th:classappend="${a.publicado} ? 'btn-outline-warning' : 'btn-outline-info'"
-                                            th:text="${a.publicado} ? 'Retirar' : 'Publicar'"></button>
-                                </form>
-                            </figcaption>
-                        </figure>
-                    </div>
-
-                    <form th:if="${orden.abierta}" th:action="@{/ordenes/{id}/archivos(id=${orden.id})}" method="post"
-                          enctype="multipart/form-data" class="row g-2 align-items-end">
-                        <div class="col-sm-8">
-                            <label for="archivo" class="form-label small">Agregar foto (JPG o PNG, máximo 5 MB)</label>
-                            <input type="file" id="archivo" name="archivo" class="form-control form-control-sm"
-                                   accept="image/jpeg,image/png" required>
-                        </div>
-                        <div class="col-sm-4">
-                            <button type="submit" class="btn btn-sm btn-outline-primary w-100">Subir foto</button>
-                        </div>
-                    </form>
-                </div>
-            </section>
-
-            <section class="card mb-3" id="repuestos">
-                <div class="card-body">
-                    <h2 class="h5">Repuestos utilizados</h2>
-                    <p th:if="${#lists.isEmpty(consumos)}" class="text-muted">Sin movimientos de repuestos.</p>
-                    <div class="table-responsive" th:unless="${#lists.isEmpty(consumos)}">
-                        <table class="table table-sm align-middle">
-                            <thead><tr><th>Fecha</th><th>Repuesto</th><th>Tipo</th><th class="text-end">Cant.</th><th>Registró</th><th></th></tr></thead>
-                            <tbody>
-                            <tr th:each="m : ${consumos}">
-                                <td th:text="${@fmt.fecha(m.fecha)}"></td>
-                                <td th:text="${m.repuesto.nombre}"></td>
-                                <td>
-                                    <span th:text="${m.tipo.etiqueta}"></span>
-                                    <span th:if="${m.revertido}" class="badge bg-secondary">Revertido</span>
-                                </td>
-                                <td class="text-end" th:text="${m.cantidad}"></td>
-                                <td th:text="${m.autor}"></td>
-                                <td class="text-end">
-                                    <form sec:authorize="hasRole('ADMIN')"
-                                          th:if="${m.tipo.name() == 'CONSUMO' and !m.revertido}"
-                                          th:action="@{/inventario/movimientos/{m}/revertir(m=${m.id})}" method="post" class="d-flex gap-1">
-                                        <input type="hidden" name="volverA" th:value="'/ordenes/' + ${orden.id}">
-                                        <input type="text" name="motivo" class="form-control form-control-sm" placeholder="Motivo" required>
-                                        <button type="submit" class="btn btn-sm btn-outline-danger">Revertir</button>
-                                    </form>
-                                </td>
-                            </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                    <form th:if="${gestion and orden.abierta}" th:action="@{/ordenes/{id}/consumos(id=${orden.id})}" method="post"
-                          class="row g-2 align-items-end">
-                        <div class="col-md-6">
-                            <label for="repuestoId" class="form-label small">Registrar consumo</label>
-                            <select id="repuestoId" name="repuestoId" class="form-select form-select-sm" required>
-                                <option value="">Seleccione repuesto</option>
-                                <option th:each="r : ${repuestos}" th:value="${r.id}"
-                                        th:text="${r.codigo + ' · ' + r.nombre + ' (stock ' + r.stock + ')'}"></option>
-                            </select>
-                        </div>
-                        <div class="col-md-2">
-                            <label for="cantidadConsumo" class="form-label small">Cantidad</label>
-                            <input type="number" id="cantidadConsumo" name="cantidad" class="form-control form-control-sm" min="1" step="1" value="1" required>
-                        </div>
-                        <div class="col-md-4">
-                            <button type="submit" class="btn btn-sm btn-outline-primary w-100">Registrar consumo</button>
-                        </div>
-                    </form>
-                    <p sec:authorize="hasRole('MECANICO')" class="small text-muted mb-0">
-                        Para usar repuestos, solicítelos a recepción con una nota de avance.</p>
-                </div>
-            </section>
-
-            <section class="card mb-3" id="pagos" th:if="${gestion}">
-                <div class="card-body">
-                    <h2 class="h5">Pagos</h2>
-                    <div class="row text-center mb-3">
-                        <div class="col"><div class="small text-muted">Total aprobado</div><div class="fw-semibold" th:text="${@fmt.pesos(totalAprobado)}"></div></div>
-                        <div class="col"><div class="small text-muted">Pagado</div><div class="fw-semibold" th:text="${@fmt.pesos(totalPagado)}"></div></div>
-                        <div class="col"><div class="small text-muted">Saldo</div><div class="fw-semibold" th:classappend="${saldo.signum() > 0} ? 'text-danger' : 'text-success'" th:text="${@fmt.pesos(saldo)}"></div></div>
-                    </div>
-                    <div class="table-responsive" th:unless="${#lists.isEmpty(pagos)}">
-                        <table class="table table-sm align-middle">
-                            <thead><tr><th>Comprobante</th><th>Fecha</th><th>Método</th><th class="text-end">Monto</th><th>Registró</th><th></th></tr></thead>
-                            <tbody>
-                            <tr th:each="pg : ${pagos}" th:classappend="${pg.anulado} ? 'text-decoration-line-through text-muted'">
-                                <td><a th:href="@{/pagos/{id}/comprobante(id=${pg.id})}" target="_blank" th:text="${pg.numeroComprobante}"></a></td>
-                                <td th:text="${@fmt.fecha(pg.fechaPago)}"></td>
-                                <td th:text="${pg.metodo.etiqueta}"></td>
-                                <td class="text-end" th:text="${@fmt.pesos(pg.monto)}"></td>
-                                <td th:text="${pg.autor}"></td>
-                                <td class="text-end">
-                                    <span th:if="${pg.anulado}" class="badge bg-secondary"
-                                          th:title="${pg.motivoAnulacion}" th:text="'Anulado por ' + ${pg.anuladoPor}"></span>
-                                    <form sec:authorize="hasRole('ADMIN')" th:unless="${pg.anulado}"
-                                          th:action="@{/pagos/{id}/anular(id=${pg.id})}" method="post" class="d-flex gap-1">
-                                        <input type="text" name="motivo" class="form-control form-control-sm" placeholder="Motivo" required>
-                                        <button type="submit" class="btn btn-sm btn-outline-danger">Anular</button>
-                                    </form>
-                                </td>
-                            </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                    <form th:if="${saldo.signum() > 0}" th:action="@{/ordenes/{id}/pagos(id=${orden.id})}" method="post" class="row g-2 align-items-end">
-                        <div class="col-md-3">
-                            <label for="monto" class="form-label small">Monto ($)</label>
-                            <input type="number" id="monto" name="monto" class="form-control form-control-sm" min="1" step="1"
-                                   th:max="${saldo}" required>
-                        </div>
-                        <div class="col-md-3">
-                            <label for="metodo" class="form-label small">Método</label>
-                            <select id="metodo" name="metodo" class="form-select form-select-sm" required>
-                                <option th:each="mt : ${metodos}" th:value="${mt}" th:text="${mt.etiqueta}"></option>
-                            </select>
-                        </div>
-                        <div class="col-md-3">
-                            <label for="referencia" class="form-label small">Referencia</label>
-                            <input type="text" id="referencia" name="referencia" class="form-control form-control-sm" maxlength="60">
-                        </div>
-                        <div class="col-md-3">
-                            <button type="submit" class="btn btn-sm btn-primary w-100">Registrar pago</button>
-                        </div>
-                    </form>
-                    <p th:if="${vigente == null}" class="small text-muted mb-0">Se pueden registrar pagos cuando el cliente aprueba un presupuesto.</p>
-                </div>
-            </section>
-
-            <section class="card mb-3" id="cliente" sec:authorize="hasRole('ADMIN')">
-                <div class="card-body">
-                    <h2 class="h5">Enlaces de seguimiento del cliente</h2>
-                    <div th:if="${enlaceNuevo}" class="alert alert-warning">
-                        <p class="mb-1 fw-semibold">Enlace generado. Cópielo ahora: por seguridad no se vuelve a mostrar.</p>
-                        <input type="text" class="form-control form-control-sm" th:value="${enlaceNuevo}" readonly
-                               onclick="this.select()" aria-label="Enlace del cliente">
-                    </div>
-                    <div class="table-responsive" th:unless="${#lists.isEmpty(enlaces)}">
-                        <table class="table table-sm align-middle">
-                            <thead><tr><th>Emitido</th><th>Vence</th><th>Estado</th><th></th></tr></thead>
-                            <tbody>
-                            <tr th:each="e : ${enlaces}">
-                                <td th:text="${@fmt.fecha(e.fechaCreacion)} + ' por ' + ${e.creadoPor}"></td>
-                                <td th:text="${@fmt.fecha(e.vence)}"></td>
-                                <td>
-                                    <span th:if="${e.vigente}" class="badge bg-success">Vigente</span>
-                                    <span th:if="${e.revocado}" class="badge bg-secondary"
-                                          th:text="'Revocado por ' + ${e.revocadoPor}"></span>
-                                    <span th:if="${!e.vigente and !e.revocado}" class="badge bg-warning text-dark">Vencido</span>
-                                </td>
-                                <td class="text-end">
-                                    <form th:if="${e.vigente}" th:action="@{/enlaces/{id}/revocar(id=${e.id})}" method="post">
-                                        <button type="submit" class="btn btn-sm btn-outline-danger">Revocar</button>
-                                    </form>
-                                </td>
-                            </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                    <form th:if="${orden.abierta}" th:action="@{/enlaces/orden/{id}(id=${orden.id})}" method="post" class="row g-2 align-items-end">
-                        <div class="col-sm-4">
-                            <label for="dias" class="form-label small">Vigencia (días)</label>
-                            <input type="number" id="dias" name="dias" class="form-control form-control-sm" min="1" max="30" value="7">
-                        </div>
-                        <div class="col-sm-8">
-                            <button type="submit" class="btn btn-sm btn-outline-primary w-100">Emitir enlace privado</button>
-                        </div>
-                    </form>
-                    <p class="small text-muted mt-2 mb-0">Recepción comparte el enlace manualmente con el cliente.</p>
-                </div>
-            </section>
+    <section class="panel">
+        <div class="panel-cuerpo">
+            <th:block th:replace="~{fragmentos :: recorrido(${etapas}, ${orden.estado})}"></th:block>
         </div>
+    </section>
 
-        <div class="col-lg-4">
-            <section class="card mb-3" th:if="${orden.abierta}">
-                <div class="card-body">
-                    <h2 class="h5">Cambiar estado</h2>
+    <div class="row g-4">
+        <aside class="col-xl-4 order-xl-2">
+            <section class="panel" th:if="${orden.abierta}">
+                <div class="panel-encabezado"><h2>Avanzar etapa</h2></div>
+                <div class="panel-cuerpo">
                     <form th:action="@{/ordenes/{id}/estado(id=${orden.id})}" method="post">
-                        <label for="observacion" class="form-label small">Observación (opcional)</label>
-                        <input type="text" id="observacion" name="observacion" class="form-control form-control-sm mb-2" maxlength="300">
+                        <label for="observacion" class="form-label">Observación</label>
+                        <input type="text" id="observacion" name="observacion" class="form-control mb-3" maxlength="300"
+                               placeholder="Opcional">
                         <div class="d-grid gap-2">
                             <th:block th:each="s : ${siguientes}">
                                 <button th:if="${s.name() != 'ENTREGADA' or gestion}" type="submit" name="estado" th:value="${s}"
-                                        class="btn btn-sm btn-outline-primary" th:text="'Pasar a: ' + ${s.etiqueta}"></button>
+                                        class="btn" th:classappend="${s.ordinal() > orden.estado.ordinal()} ? 'btn-oscuro' : 'btn-secundario'"
+                                        th:text="'Pasar a ' + ${#strings.toLowerCase(s.etiqueta)}"></button>
                             </th:block>
                         </div>
                     </form>
-                    <ul class="small text-muted mt-3 mb-0 ps-3">
-                        <li>Reparación: requiere presupuesto aprobado por el cliente.</li>
-                        <li>Lista: requiere control de calidad satisfactorio.</li>
-                        <li>Entrega: requiere saldo cero.</li>
+                    <ul class="requisitos mt-3">
+                        <li><i class="bi bi-info-circle" aria-hidden="true"></i>La reparación requiere presupuesto aprobado por el cliente.</li>
+                        <li><i class="bi bi-info-circle" aria-hidden="true"></i>Para marcarla lista se necesita control de calidad satisfactorio.</li>
+                        <li><i class="bi bi-info-circle" aria-hidden="true"></i>La entrega exige saldo en cero.</li>
                     </ul>
                 </div>
             </section>
 
-            <section class="card mb-3">
-                <div class="card-body">
-                    <h2 class="h5">Control de calidad</h2>
-                    <p th:if="${orden.controlAprobado == null}" class="text-muted small">Sin control registrado.</p>
-                    <div th:unless="${orden.controlAprobado == null}" class="small mb-2">
-                        <span class="badge" th:classappend="${orden.controlAprobado} ? 'bg-success' : 'bg-danger'"
+            <section class="panel">
+                <div class="panel-encabezado"><h2>Control de calidad</h2></div>
+                <div class="panel-cuerpo">
+                    <p th:if="${orden.controlAprobado == null}" class="texto-ayuda">Aún no se registra control de calidad.</p>
+                    <div th:unless="${orden.controlAprobado == null}" class="mb-3">
+                        <span class="etiqueta" th:classappend="${orden.controlAprobado} ? 'etiqueta-exito' : 'etiqueta-peligro'"
                               th:text="${orden.controlAprobado} ? 'Satisfactorio' : 'No satisfactorio'"></span>
-                        <div th:text="${orden.controlAutor} + ' · ' + ${@fmt.fecha(orden.controlFecha)}"></div>
-                        <div th:if="${orden.controlObservacion}" th:text="${orden.controlObservacion}"></div>
+                        <div class="texto-ayuda mt-1" th:text="${orden.controlAutor} + ', ' + ${@fmt.fecha(orden.controlFecha)}"></div>
+                        <div class="mt-1" th:if="${orden.controlObservacion}" th:text="${orden.controlObservacion}"></div>
                     </div>
                     <form th:if="${puedeTrabajoTecnico and orden.estado.name() == 'EN_REPARACION'}"
                           th:action="@{/ordenes/{id}/control(id=${orden.id})}" method="post">
-                        <div class="form-check">
-                            <input class="form-check-input" type="radio" name="aprobado" id="ctrlOk" value="true" checked>
-                            <label class="form-check-label" for="ctrlOk">Satisfactorio</label>
-                        </div>
-                        <div class="form-check mb-2">
-                            <input class="form-check-input" type="radio" name="aprobado" id="ctrlNo" value="false">
-                            <label class="form-check-label" for="ctrlNo">No satisfactorio</label>
-                        </div>
-                        <input type="text" name="observacion" class="form-control form-control-sm mb-2" maxlength="500" placeholder="Observación">
-                        <button type="submit" class="btn btn-sm btn-outline-success w-100">Registrar control</button>
+                        <fieldset class="mb-2">
+                            <legend class="form-label fs-6">Resultado</legend>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="aprobado" id="control-si" value="true" checked>
+                                <label class="form-check-label" for="control-si">Satisfactorio</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="aprobado" id="control-no" value="false">
+                                <label class="form-check-label" for="control-no">No satisfactorio</label>
+                            </div>
+                        </fieldset>
+                        <label for="observacion-control" class="form-label">Observación</label>
+                        <input type="text" id="observacion-control" name="observacion" class="form-control mb-3" maxlength="500">
+                        <button type="submit" class="btn btn-secundario w-100">Registrar control</button>
                     </form>
                 </div>
             </section>
+        </aside>
 
-            <section class="card mb-3">
-                <div class="card-body">
-                    <h2 class="h5">Historial de estados</h2>
-                    <ol class="list-unstyled small mb-0">
-                        <li th:each="h : ${historial}" class="mb-2">
-                            <span th:replace="~{fragmentos :: estado(${h.estadoNuevo})}"></span>
-                            <div class="text-muted" th:text="${@fmt.fecha(h.fecha)} + ' · ' + ${h.autor}"></div>
-                            <div th:if="${h.observacion}" th:text="${h.observacion}"></div>
-                        </li>
-                    </ol>
+        <div class="col-xl-8 order-xl-1">
+            <nav class="nav pestanas" role="tablist" aria-label="Secciones de la orden">
+                <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#resumen" type="button" role="tab"
+                        aria-controls="resumen" aria-selected="true">Resumen</button>
+                <button class="nav-link" data-bs-toggle="tab" data-bs-target="#diagnostico" type="button" role="tab"
+                        aria-controls="diagnostico" aria-selected="false">Diagnóstico y presupuesto</button>
+                <button class="nav-link" data-bs-toggle="tab" data-bs-target="#avances" type="button" role="tab"
+                        aria-controls="avances" aria-selected="false">Avances y fotos<span class="numero"
+                        th:text="${#lists.size(notas) + #lists.size(archivos)}">0</span></button>
+                <button class="nav-link" data-bs-toggle="tab" data-bs-target="#repuestos" type="button" role="tab"
+                        aria-controls="repuestos" aria-selected="false">Repuestos</button>
+                <button th:if="${gestion}" class="nav-link" data-bs-toggle="tab" data-bs-target="#pagos" type="button" role="tab"
+                        aria-controls="pagos" aria-selected="false">Pagos</button>
+                <button th:if="${gestion}" class="nav-link" data-bs-toggle="tab" data-bs-target="#cliente" type="button" role="tab"
+                        aria-controls="cliente" aria-selected="false">Cliente</button>
+            </nav>
+
+            <div class="tab-content">
+
+                <div class="tab-pane fade show active" id="resumen" role="tabpanel" tabindex="0">
+                    <section class="panel">
+                        <div class="panel-encabezado"><h2>Recepción</h2></div>
+                        <div class="panel-cuerpo">
+                            <dl class="datos-lista">
+                                <dt>Recibido por</dt>
+                                <dd th:text="${orden.recibidoPor}"></dd>
+                                <dt>Motivo de ingreso</dt>
+                                <dd class="texto-preformateado" th:text="${orden.motivo}"></dd>
+                                <dt>Kilometraje</dt>
+                                <dd th:text="${#numbers.formatInteger(orden.kilometraje, 1, 'POINT')} + ' km'"></dd>
+                                <dt>Combustible</dt>
+                                <dd th:text="${orden.combustible.etiqueta}"></dd>
+                                <dt>Pertenencias</dt>
+                                <dd th:text="${orden.pertenencias} ?: 'No informadas'"></dd>
+                                <dt>Mecánico</dt>
+                                <dd th:text="${orden.mecanico} ? ${orden.mecanico.nombre} : 'Sin asignar'"></dd>
+                                <th:block th:if="${orden.fechaEntrega}">
+                                    <dt>Entrega</dt>
+                                    <dd th:text="${@fmt.fecha(orden.fechaEntrega)}"></dd>
+                                </th:block>
+                            </dl>
+                        </div>
+                        <div class="panel-pie" th:if="${gestion and orden.abierta}">
+                            <form th:action="@{/ordenes/{id}/asignar(id=${orden.id})}" method="post" class="row g-2 align-items-end">
+                                <div class="col-sm-8">
+                                    <label for="mecanicoId" class="form-label">Asignar mecánico</label>
+                                    <select id="mecanicoId" name="mecanicoId" class="form-select" required>
+                                        <option value="">Seleccione</option>
+                                        <option th:each="m : ${mecanicos}" th:value="${m.id}" th:text="${m.nombre}"
+                                                th:selected="${orden.mecanico != null and orden.mecanico.id == m.id}"></option>
+                                    </select>
+                                </div>
+                                <div class="col-sm-4">
+                                    <button type="submit" class="btn btn-secundario w-100">Asignar</button>
+                                </div>
+                            </form>
+                        </div>
+                    </section>
+
+                    <section class="panel">
+                        <div class="panel-encabezado"><h2>Historial de etapas</h2></div>
+                        <div class="panel-cuerpo">
+                            <ol class="bitacora">
+                                <li th:each="h : ${historial}">
+                                    <span th:replace="~{fragmentos :: estado(${h.estadoNuevo})}"></span>
+                                    <div class="meta mt-1" th:text="${@fmt.fecha(h.fecha)} + ', ' + ${h.autor}"></div>
+                                    <div th:if="${h.observacion}" th:text="${h.observacion}"></div>
+                                </li>
+                            </ol>
+                        </div>
+                    </section>
                 </div>
-            </section>
+
+                <div class="tab-pane fade" id="diagnostico" role="tabpanel" tabindex="0">
+                    <section class="panel">
+                        <div class="panel-encabezado"><h2>Diagnóstico</h2></div>
+                        <div class="panel-cuerpo">
+                            <div th:if="${#lists.isEmpty(diagnosticos)}" class="vacio py-3">
+                                <i class="bi bi-journal-text" aria-hidden="true"></i>
+                                <p>El mecánico asignado registra aquí el diagnóstico técnico.</p>
+                            </div>
+                            <div th:each="d : ${diagnosticos}" class="registro">
+                                <div class="texto-preformateado" th:text="${d.descripcion}"></div>
+                                <div class="registro-pie"><span th:text="${d.autor} + ', ' + ${@fmt.fecha(d.fecha)}"></span></div>
+                            </div>
+                            <form th:if="${puedeTrabajoTecnico and orden.abierta}"
+                                  th:action="@{/ordenes/{id}/diagnosticos(id=${orden.id})}" method="post" class="mt-3">
+                                <label for="descripcion" class="form-label">Nuevo diagnóstico</label>
+                                <textarea id="descripcion" name="descripcion" class="form-control mb-2" rows="3" maxlength="2000" required></textarea>
+                                <button type="submit" class="btn btn-oscuro">Guardar diagnóstico</button>
+                            </form>
+                        </div>
+                    </section>
+
+                    <section class="panel" id="presupuestos">
+                        <div class="panel-encabezado">
+                            <h2>Presupuestos</h2>
+                            <form th:if="${gestion and orden.abierta}" th:action="@{/ordenes/{id}/presupuestos(id=${orden.id})}" method="post">
+                                <button type="submit" class="btn btn-primary btn-sm">
+                                    <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                                    <span th:text="${#lists.isEmpty(presupuestos)} ? 'Crear presupuesto' : 'Nueva versión'"></span>
+                                </button>
+                            </form>
+                        </div>
+                        <div th:if="${#lists.isEmpty(presupuestos)}" class="vacio">
+                            <i class="bi bi-receipt" aria-hidden="true"></i>
+                            <p>Todavía no hay presupuestos. Recepción lo prepara a partir del diagnóstico.</p>
+                        </div>
+                        <div class="table-responsive" th:unless="${#lists.isEmpty(presupuestos)}">
+                            <table class="table tabla tabla-adaptable">
+                                <thead><tr><th>Versión</th><th>Estado</th><th class="text-end">Total</th><th></th></tr></thead>
+                                <tbody>
+                                <tr th:each="p : ${presupuestos}" th:classappend="${vigente != null and vigente.id == p.id} ? 'resaltado'">
+                                    <td data-etiqueta="Versión">
+                                        <span th:text="'Versión ' + ${p.numeroVersion}"></span>
+                                        <span th:if="${vigente != null and vigente.id == p.id}" class="etiqueta etiqueta-exito ms-1">Vigente</span>
+                                    </td>
+                                    <td data-etiqueta="Estado" th:text="${p.estado.etiqueta}"></td>
+                                    <td data-etiqueta="Total" class="text-end" th:text="${@fmt.pesos(p.total)}"></td>
+                                    <td class="acciones">
+                                        <a th:href="@{/presupuestos/{id}(id=${p.id})}" class="btn btn-secundario btn-sm">Abrir</a>
+                                        <a th:href="@{/presupuestos/{id}/pdf(id=${p.id})}" class="btn btn-secundario btn-sm" target="_blank"
+                                           rel="noopener"><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i>PDF</a>
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+                </div>
+
+                <div class="tab-pane fade" id="avances" role="tabpanel" tabindex="0">
+                    <div class="alerta alerta-info">
+                        <i class="bi bi-shield-lock" aria-hidden="true"></i>
+                        <div>Las notas y fotos son internas. El cliente solo ve lo que recepción o administración publica.</div>
+                    </div>
+
+                    <section class="panel">
+                        <div class="panel-encabezado"><h2>Notas de avance</h2></div>
+                        <div class="panel-cuerpo">
+                            <p th:if="${#lists.isEmpty(notas)}" class="texto-ayuda">Sin notas registradas.</p>
+                            <div th:each="n : ${notas}" class="registro" th:classappend="${n.publicada} ? 'publicado'">
+                                <div class="texto-preformateado" th:text="${n.texto}"></div>
+                                <div class="registro-pie">
+                                    <span>
+                                        <span th:text="${n.autor} + ', ' + ${@fmt.fecha(n.fecha)}"></span>
+                                        <span th:if="${n.publicada}" class="etiqueta etiqueta-info ms-1"
+                                              th:text="'Publicada por ' + ${n.publicadaPor}"></span>
+                                    </span>
+                                    <form th:if="${gestion}" th:action="@{/ordenes/{id}/notas/{n}/publicacion(id=${orden.id},n=${n.id})}" method="post">
+                                        <input type="hidden" name="publicar" th:value="${!n.publicada}">
+                                        <button type="submit" class="btn btn-sm" th:classappend="${n.publicada} ? 'btn-secundario' : 'btn-oscuro'"
+                                                th:text="${n.publicada} ? 'Retirar del portal' : 'Publicar al cliente'"></button>
+                                    </form>
+                                </div>
+                            </div>
+                            <form th:if="${orden.abierta}" th:action="@{/ordenes/{id}/notas(id=${orden.id})}" method="post" class="mt-3">
+                                <label for="texto" class="form-label">Nueva nota</label>
+                                <textarea id="texto" name="texto" class="form-control mb-2" rows="2" maxlength="1000" required></textarea>
+                                <button type="submit" class="btn btn-secundario">Guardar nota</button>
+                            </form>
+                        </div>
+                    </section>
+
+                    <section class="panel">
+                        <div class="panel-encabezado"><h2>Fotos</h2></div>
+                        <div class="panel-cuerpo">
+                            <p th:if="${#lists.isEmpty(archivos)}" class="texto-ayuda">Sin fotos registradas.</p>
+                            <div class="galeria mb-3" th:unless="${#lists.isEmpty(archivos)}">
+                                <figure th:each="a : ${archivos}">
+                                    <a th:href="@{/ordenes/{id}/archivos/{a}(id=${orden.id},a=${a.id})}" target="_blank" rel="noopener">
+                                        <img th:src="@{/ordenes/{id}/archivos/{a}(id=${orden.id},a=${a.id})}" th:alt="${a.nombreOriginal}" loading="lazy">
+                                    </a>
+                                    <figcaption>
+                                        <div th:text="${a.autor} + ', ' + ${@fmt.fecha(a.fecha)}"></div>
+                                        <span th:if="${a.publicado}" class="etiqueta etiqueta-info">Publicada</span>
+                                        <form th:if="${gestion}" th:action="@{/ordenes/{id}/archivos/{a}/publicacion(id=${orden.id},a=${a.id})}"
+                                              method="post" class="mt-1">
+                                            <input type="hidden" name="publicar" th:value="${!a.publicado}">
+                                            <button type="submit" class="btn-enlace" th:text="${a.publicado} ? 'Retirar del portal' : 'Publicar al cliente'"></button>
+                                        </form>
+                                    </figcaption>
+                                </figure>
+                            </div>
+                            <form th:if="${orden.abierta}" th:action="@{/ordenes/{id}/archivos(id=${orden.id})}" method="post"
+                                  enctype="multipart/form-data" class="row g-2 align-items-end">
+                                <div class="col-sm-8">
+                                    <label for="archivo" class="form-label">Agregar foto</label>
+                                    <input type="file" id="archivo" name="archivo" class="form-control" accept="image/jpeg,image/png" required>
+                                    <div class="form-text">Formato JPG o PNG, máximo 5 MB.</div>
+                                </div>
+                                <div class="col-sm-4 align-self-start pt-sm-4 mt-sm-2">
+                                    <button type="submit" class="btn btn-secundario w-100"><i class="bi bi-camera" aria-hidden="true"></i>Subir foto</button>
+                                </div>
+                            </form>
+                        </div>
+                    </section>
+                </div>
+
+                <div class="tab-pane fade" id="repuestos" role="tabpanel" tabindex="0">
+                    <section class="panel">
+                        <div class="panel-encabezado"><h2>Repuestos utilizados</h2></div>
+                        <div th:if="${#lists.isEmpty(consumos)}" class="vacio">
+                            <i class="bi bi-box-seam" aria-hidden="true"></i>
+                            <p>No se han registrado repuestos para esta orden.</p>
+                        </div>
+                        <div class="table-responsive" th:unless="${#lists.isEmpty(consumos)}">
+                            <table class="table tabla tabla-adaptable">
+                                <thead><tr><th>Fecha</th><th>Repuesto</th><th>Movimiento</th><th class="text-end">Cantidad</th><th>Registró</th><th sec:authorize="hasRole('ADMIN')"></th></tr></thead>
+                                <tbody>
+                                <tr th:each="m : ${consumos}">
+                                    <td data-etiqueta="Fecha" th:text="${@fmt.fecha(m.fecha)}"></td>
+                                    <td data-etiqueta="Repuesto" th:text="${m.repuesto.nombre}"></td>
+                                    <td data-etiqueta="Movimiento">
+                                        <span th:text="${m.tipo.etiqueta}"></span>
+                                        <span th:if="${m.revertido}" class="etiqueta ms-1">Revertido</span>
+                                    </td>
+                                    <td data-etiqueta="Cantidad" class="text-end" th:text="${m.cantidad}"></td>
+                                    <td data-etiqueta="Registró" th:text="${m.autor}"></td>
+                                    <td class="acciones" sec:authorize="hasRole('ADMIN')">
+                                        <form th:if="${m.tipo.name() == 'CONSUMO' and !m.revertido}"
+                                              th:action="@{/inventario/movimientos/{m}/revertir(m=${m.id})}" method="post" class="d-flex gap-2 justify-content-end"
+                                              data-confirmar="El repuesto volverá al stock y el consumo quedará marcado como revertido."
+                                              data-confirmar-accion="Revertir consumo">
+                                            <input type="hidden" name="volverA" th:value="'/ordenes/' + ${orden.id} + '#repuestos'">
+                                            <input type="text" name="motivo" class="form-control form-control-sm" placeholder="Motivo" required aria-label="Motivo de la reversa">
+                                            <button type="submit" class="btn btn-peligro btn-sm">Revertir</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="panel-pie" th:if="${gestion and orden.abierta}">
+                            <form th:action="@{/ordenes/{id}/consumos(id=${orden.id})}" method="post" class="row g-2 align-items-end">
+                                <div class="col-md-7">
+                                    <label for="repuestoId" class="form-label">Registrar consumo</label>
+                                    <select id="repuestoId" name="repuestoId" class="form-select" required>
+                                        <option value="">Seleccione un repuesto</option>
+                                        <option th:each="r : ${repuestos}" th:value="${r.id}"
+                                                th:text="${r.codigo + '  ' + r.nombre + ' (stock ' + r.stock + ')'}"></option>
+                                    </select>
+                                </div>
+                                <div class="col-6 col-md-2">
+                                    <label for="cantidad-consumo" class="form-label">Cantidad</label>
+                                    <input type="number" id="cantidad-consumo" name="cantidad" class="form-control" min="1" step="1" value="1" required>
+                                </div>
+                                <div class="col-6 col-md-3">
+                                    <button type="submit" class="btn btn-oscuro w-100">Registrar</button>
+                                </div>
+                            </form>
+                        </div>
+                        <div class="panel-pie" sec:authorize="hasRole('MECANICO')">
+                            <span class="texto-ayuda">Para usar repuestos, solicítelos a recepción con una nota de avance.</span>
+                        </div>
+                    </section>
+                </div>
+
+                <div class="tab-pane fade" id="pagos" role="tabpanel" tabindex="0" th:if="${gestion}">
+                    <section class="panel">
+                        <div class="panel-encabezado"><h2>Pagos</h2></div>
+                        <div class="panel-cuerpo">
+                            <div class="resumen-montos">
+                                <div><span>Total aprobado</span><strong th:text="${@fmt.pesos(totalAprobado)}"></strong></div>
+                                <div><span>Pagado</span><strong th:text="${@fmt.pesos(totalPagado)}"></strong></div>
+                                <div th:classappend="${saldo.signum() > 0} ? 'pendiente' : 'saldado'">
+                                    <span>Saldo</span><strong th:text="${@fmt.pesos(saldo)}"></strong>
+                                </div>
+                            </div>
+                            <p th:if="${vigente == null}" class="texto-ayuda">Los pagos se registran una vez que el cliente aprueba un presupuesto.</p>
+                        </div>
+                        <div class="table-responsive" th:unless="${#lists.isEmpty(pagos)}">
+                            <table class="table tabla tabla-adaptable">
+                                <thead><tr><th>Comprobante</th><th>Fecha</th><th>Método</th><th class="text-end">Monto</th><th>Registró</th><th></th></tr></thead>
+                                <tbody>
+                                <tr th:each="pg : ${pagos}" th:classappend="${pg.anulado} ? 'anulado'">
+                                    <td data-etiqueta="Comprobante">
+                                        <a th:href="@{/pagos/{id}/comprobante(id=${pg.id})}" target="_blank" rel="noopener" th:text="${pg.numeroComprobante}"></a>
+                                    </td>
+                                    <td data-etiqueta="Fecha" th:text="${@fmt.fecha(pg.fechaPago)}"></td>
+                                    <td data-etiqueta="Método" th:text="${pg.metodo.etiqueta}"></td>
+                                    <td data-etiqueta="Monto" class="text-end"><span class="monto" th:text="${@fmt.pesos(pg.monto)}"></span></td>
+                                    <td data-etiqueta="Registró" th:text="${pg.autor}"></td>
+                                    <td class="acciones">
+                                        <span th:if="${pg.anulado}" class="etiqueta etiqueta-peligro" th:title="${pg.motivoAnulacion}"
+                                              th:text="'Anulado por ' + ${pg.anuladoPor}"></span>
+                                        <form sec:authorize="hasRole('ADMIN')" th:unless="${pg.anulado}"
+                                              th:action="@{/pagos/{id}/anular(id=${pg.id})}" method="post" class="d-flex gap-2 justify-content-end"
+                                              th:attr="data-confirmar='Se anulará el pago ' + ${pg.numeroComprobante} + ' por ' + ${@fmt.pesos(pg.monto)} + '. El registro se conserva y el saldo se recalcula.'"
+                                              data-confirmar-accion="Anular pago">
+                                            <input type="text" name="motivo" class="form-control form-control-sm" placeholder="Motivo" required aria-label="Motivo de la anulación">
+                                            <button type="submit" class="btn btn-peligro btn-sm">Anular</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="panel-pie" th:if="${saldo.signum() > 0}">
+                            <form th:action="@{/ordenes/{id}/pagos(id=${orden.id})}" method="post" class="row g-2 align-items-end">
+                                <div class="col-sm-6 col-lg-3">
+                                    <label for="monto" class="form-label">Monto</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text">$</span>
+                                        <input type="number" id="monto" name="monto" class="form-control" min="1" step="1" inputmode="numeric"
+                                               th:max="${saldo}" required>
+                                    </div>
+                                </div>
+                                <div class="col-sm-6 col-lg-3">
+                                    <label for="metodo" class="form-label">Método</label>
+                                    <select id="metodo" name="metodo" class="form-select" required>
+                                        <option th:each="mt : ${metodos}" th:value="${mt}" th:text="${mt.etiqueta}"></option>
+                                    </select>
+                                </div>
+                                <div class="col-sm-6 col-lg-3">
+                                    <label for="referencia" class="form-label">Referencia</label>
+                                    <input type="text" id="referencia" name="referencia" class="form-control" maxlength="60" placeholder="Opcional">
+                                </div>
+                                <div class="col-sm-6 col-lg-3">
+                                    <button type="submit" class="btn btn-primary w-100"><i class="bi bi-cash-coin" aria-hidden="true"></i>Registrar pago</button>
+                                </div>
+                            </form>
+                        </div>
+                    </section>
+                </div>
+
+                <div class="tab-pane fade" id="cliente" role="tabpanel" tabindex="0" th:if="${gestion}">
+                    <section class="panel">
+                        <div class="panel-encabezado"><h2>Enlace de seguimiento</h2></div>
+                        <div class="panel-cuerpo">
+                            <div th:if="${enlaceVigente}" class="enlace-compartir">
+                                <label for="enlace-cliente" class="form-label">Enlace vigente hasta el
+                                    <span th:text="${@fmt.fecha(enlaceVigente.vence)}"></span></label>
+                                <div class="input-group mb-3">
+                                    <input type="text" id="enlace-cliente" class="form-control" th:value="${enlaceVigente.url}" readonly>
+                                    <button type="button" class="btn btn-secundario" data-copiar="enlace-cliente">
+                                        <i class="bi bi-copy" aria-hidden="true"></i><span>Copiar</span>
+                                    </button>
+                                </div>
+                                <div class="d-flex flex-wrap gap-2">
+                                    <a th:href="${enlaceVigente.whatsapp}" target="_blank" rel="noopener" class="btn btn-whatsapp">
+                                        <i class="bi bi-whatsapp" aria-hidden="true"></i>Enviar por WhatsApp</a>
+                                    <a th:href="${enlaceVigente.correo}" class="btn btn-secundario">
+                                        <i class="bi bi-envelope" aria-hidden="true"></i>Enviar por correo</a>
+                                </div>
+                                <p class="texto-ayuda mt-3 mb-0">Se abre el mensaje ya redactado para que usted lo revise y lo envíe.
+                                    Si el cliente no tiene teléfono o correo registrado, elija el destinatario al enviar.</p>
+                            </div>
+                            <div th:unless="${enlaceVigente}" class="vacio py-3">
+                                <i class="bi bi-link-45deg" aria-hidden="true"></i>
+                                <p>No hay un enlace vigente para esta orden. Administración debe emitirlo para poder compartirlo.</p>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="panel" sec:authorize="hasRole('ADMIN')">
+                        <div class="panel-encabezado"><h2>Emisión de enlaces</h2></div>
+                        <div class="table-responsive" th:unless="${#lists.isEmpty(enlaces)}">
+                            <table class="table tabla tabla-adaptable">
+                                <thead><tr><th>Emitido</th><th>Vence</th><th>Estado</th><th></th></tr></thead>
+                                <tbody>
+                                <tr th:each="e : ${enlaces}">
+                                    <td data-etiqueta="Emitido" th:text="${@fmt.fecha(e.fechaCreacion)} + ', ' + ${e.creadoPor}"></td>
+                                    <td data-etiqueta="Vence" th:text="${@fmt.fecha(e.vence)}"></td>
+                                    <td data-etiqueta="Estado">
+                                        <span th:if="${e.vigente}" class="etiqueta etiqueta-exito">Vigente</span>
+                                        <span th:if="${e.revocado}" class="etiqueta" th:text="'Revocado por ' + ${e.revocadoPor}"></span>
+                                        <span th:if="${!e.vigente and !e.revocado}" class="etiqueta etiqueta-aviso">Vencido</span>
+                                    </td>
+                                    <td class="acciones">
+                                        <form th:if="${e.vigente}" th:action="@{/enlaces/{id}/revocar(id=${e.id})}" method="post"
+                                              data-confirmar="El cliente dejará de tener acceso al seguimiento con este enlace."
+                                              data-confirmar-accion="Revocar enlace">
+                                            <button type="submit" class="btn btn-peligro btn-sm">Revocar</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="panel-pie" th:if="${orden.abierta}">
+                            <form th:action="@{/enlaces/orden/{id}(id=${orden.id})}" method="post" class="row g-2 align-items-end"
+                                  th:attr="data-confirmar=${enlaceVigente} ? 'El enlace actual dejará de funcionar y se emitirá uno nuevo.' : null"
+                                  data-confirmar-accion="Emitir nuevo enlace">
+                                <div class="col-sm-4">
+                                    <label for="dias" class="form-label">Vigencia</label>
+                                    <div class="input-group">
+                                        <input type="number" id="dias" name="dias" class="form-control" min="1" max="30" value="7">
+                                        <span class="input-group-text">días</span>
+                                    </div>
+                                </div>
+                                <div class="col-sm-8">
+                                    <button type="submit" class="btn btn-oscuro w-100"
+                                            th:text="${enlaceVigente} ? 'Emitir nuevo enlace' : 'Emitir enlace privado'"></button>
+                                </div>
+                            </form>
+                        </div>
+                    </section>
+                </div>
+            </div>
         </div>
     </div>
 </main>
-<script th:replace="~{fragmentos :: scripts}"></script>
+<th:block th:replace="~{fragmentos :: pie}"></th:block>
 </body>
 </html>

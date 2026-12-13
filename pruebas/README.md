@@ -1,0 +1,79 @@
+# Pruebas del sistema
+
+Esta carpeta contiene las pruebas que se ejecutan contra el sistema en funcionamiento. Las pruebas unitarias y de integración están en `src/test/java` y se ejecutan con Maven.
+
+| Prueba | Caso del plan | Tipo | Herramienta |
+|---|---|---|---|
+| `mvn test` | CP02, CP04, CP06, CP08, CP09, CP11 a CP15, CP17, CP18, CP20 a CP25, regresión de defectos | Automatizada, unitaria e integración | JUnit 5, Spring Boot Test, MockMvc, JaCoCo |
+| `e2e_recorrido.py` | CP26 Recorrido completo (computador y celular) | Automatizada, interfaz | Playwright |
+| `concurrencia_stock.py` | CP16 Consumos simultáneos | Automatizada, concurrencia | Python requests |
+| `rendimiento_cp31.py` | CP31 Tiempo de respuesta y consumo de recursos | Automatizada, rendimiento | Python requests y Spring Boot Actuator |
+
+Los resultados se guardan en `pruebas/resultados/` con fecha y hora. Esos archivos son la evidencia de ejecución para el informe.
+
+## 1. Pruebas unitarias y de integración
+
+```bash
+mvn test
+```
+
+- Resultado por prueba: `target/surefire-reports/`
+- Cobertura de código: abrir `target/site/jacoco/index.html`
+
+## 2. Preparar Python
+
+```bash
+cd pruebas
+python -m venv .venv
+.venv\Scripts\activate        # Windows
+source .venv/bin/activate     # macOS o Linux
+pip install -r requirements.txt
+playwright install chromium
+```
+
+## 3. Recorrido completo (CP26)
+
+Inicie el sistema en otra terminal con `mvn spring-boot:run` y ejecute:
+
+```bash
+python e2e_recorrido.py
+python e2e_recorrido.py --movil
+```
+
+Agregue `--visible` para ver el navegador mientras avanza y `--lento` para seguirlo a una velocidad controlada (por defecto 800 ms entre acciones; puede indicar otro valor, por ejemplo `--lento 1500`). Cada usuario actúa en su propia ventana, que pasa al frente en su turno. Cada paso deja una captura y el tiempo que tardó.
+
+Para una demostración, use `python3 e2e_recorrido.py --visible --lento`. Para medir tiempos, ejecute sin `--lento`, ya que la espera se suma al tiempo de cada paso.
+
+## 4. Consumos simultáneos (CP16)
+
+Con el sistema iniciado y al menos una orden abierta:
+
+```bash
+python concurrencia_stock.py
+```
+
+Resultado esperado: stock final 0 y un solo consumo registrado.
+
+## 5. Tiempo de respuesta y recursos (CP31)
+
+Inicie el sistema con 500 órdenes de prueba:
+
+```bash
+mvn spring-boot:run -Dspring-boot.run.profiles=dev,rendimiento
+```
+
+Al terminar de cargar, el enlace de seguimiento de prueba queda en `datos/archivos/enlace-rendimiento.txt`. Luego:
+
+```bash
+python rendimiento_cp31.py --enlace "URL_DEL_ARCHIVO"
+```
+
+El script hace un calentamiento, mide 100 consultas (25 de búsqueda de vehículos, 25 de tablero, 25 de seguimiento y 25 de reportes) con cinco usuarios simultáneos y registra cada segundo el uso de CPU, memoria, hilos y conexiones a la base de datos mediante Actuator. Meta E5: al menos 95 consultas correctas en 3 segundos o menos.
+
+Con el perfil `rendimiento` el registro de la aplicación muestra, por cada solicitud, cuántas sentencias SQL se ejecutaron (`JDBC statements executed`). Sirve para comprobar la optimización de consultas.
+
+Para medir contra Azure, cambie `--base` por la dirección pública. Registre en el informe el equipo, la red y la versión usada.
+
+## 6. Pruebas manuales
+
+Las pruebas manuales (CP01, CP03, CP05, CP07, CP10, CP19, CP27 a CP30) se registran en `docs/registro-pruebas.md` con fecha, ejecutor, resultado y evidencia.

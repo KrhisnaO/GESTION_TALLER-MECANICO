@@ -1,8 +1,8 @@
 package cl.duoc.taller.config;
 
-import cl.duoc.taller.seguridad.Rol;
-import cl.duoc.taller.seguridad.Usuario;
-import cl.duoc.taller.seguridad.UsuarioRepository;
+import cl.duoc.taller.entity.Usuario;
+import cl.duoc.taller.enums.Rol;
+import cl.duoc.taller.repository.UsuarioRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;

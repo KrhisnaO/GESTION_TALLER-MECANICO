@@ -1,49 +1,61 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
-<head th:replace="~{fragmentos :: head('Servicios')}"></head>
+<head th:replace="~{fragmentos :: head('Servicios y tarifas')}"></head>
 <body>
-<nav th:replace="~{fragmentos :: nav}"></nav>
-<main class="container py-4">
-    <div th:replace="~{fragmentos :: mensajes}"></div>
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-        <h1 class="h3 mb-0">Servicios y tarifas</h1>
-        <a sec:authorize="hasRole('ADMIN')" th:href="@{/servicios/nuevo}" class="btn btn-primary">Nuevo servicio</a>
-    </div>
-    <form th:action="@{/servicios}" method="get" class="mb-3" role="search">
-        <div class="input-group">
-            <input type="search" name="q" th:value="${q}" class="form-control" placeholder="Filtrar por nombre" aria-label="Filtrar">
-            <button type="submit" class="btn btn-outline-primary">Filtrar</button>
+<th:block th:replace="~{fragmentos :: navegacion('servicios')}"></th:block>
+<main class="app-contenido" id="contenido">
+    <th:block th:replace="~{fragmentos :: mensajes}"></th:block>
+
+    <header class="encabezado-pagina">
+        <div>
+            <h1>Servicios y tarifas</h1>
+            <p class="descripcion">Tarifas netas vigentes. Un cambio de tarifa no modifica los presupuestos ya emitidos.</p>
         </div>
+        <div class="encabezado-acciones" sec:authorize="hasRole('ADMIN')">
+            <a th:href="@{/servicios/nuevo}" class="btn btn-primary"><i class="bi bi-plus-lg" aria-hidden="true"></i>Nuevo servicio</a>
+        </div>
+    </header>
+
+    <form th:action="@{/servicios}" method="get" class="filtro" role="search">
+        <label for="q" class="visually-hidden">Filtrar servicios</label>
+        <input type="search" id="q" name="q" th:value="${q}" class="form-control" placeholder="Nombre del servicio">
+        <button type="submit" class="btn btn-oscuro"><i class="bi bi-search" aria-hidden="true"></i>Filtrar</button>
     </form>
-    <div class="table-responsive">
-        <table class="table table-hover align-middle">
-            <thead><tr><th>Servicio</th><th>Modalidad</th><th class="text-end">Tarifa neta</th><th>Estado</th>
-                <th sec:authorize="hasRole('ADMIN')"></th></tr></thead>
-            <tbody>
-            <tr th:each="s : ${servicios}">
-                <td>
-                    <div th:text="${s.nombre}"></div>
-                    <div class="small text-muted" th:if="${s.descripcion}" th:text="${s.descripcion}"></div>
-                </td>
-                <td th:text="${s.modalidad.etiqueta}"></td>
-                <td class="text-end" th:text="${@fmt.pesos(s.tarifa)} + (${s.modalidad.name() == 'POR_HORA'} ? ' / hora' : '')"></td>
-                <td><span class="badge" th:classappend="${s.activo} ? 'bg-success' : 'bg-secondary'"
-                          th:text="${s.activo} ? 'Activo' : 'Inactivo'"></span></td>
-                <td sec:authorize="hasRole('ADMIN')" class="text-end text-nowrap">
-                    <a th:href="@{/servicios/{id}/editar(id=${s.id})}" class="btn btn-sm btn-outline-secondary">Editar</a>
-                    <form th:action="@{/servicios/{id}/estado(id=${s.id})}" method="post" class="d-inline">
-                        <input type="hidden" name="activo" th:value="${!s.activo}">
-                        <button type="submit" class="btn btn-sm"
-                                th:classappend="${s.activo} ? 'btn-outline-danger' : 'btn-outline-success'"
-                                th:text="${s.activo} ? 'Desactivar' : 'Activar'"></button>
-                    </form>
-                </td>
-            </tr>
-            </tbody>
-        </table>
-    </div>
-    <p class="small text-muted">Los cambios de tarifa no modifican presupuestos ya emitidos.</p>
+
+    <section class="panel">
+        <div th:if="${#lists.isEmpty(servicios)}" class="vacio">
+            <i class="bi bi-tools" aria-hidden="true"></i>
+            <p>No hay servicios que coincidan con el filtro.</p>
+        </div>
+        <div class="table-responsive" th:unless="${#lists.isEmpty(servicios)}">
+            <table class="table tabla tabla-adaptable">
+                <thead><tr><th>Servicio</th><th>Modalidad</th><th class="text-end">Tarifa neta</th><th>Estado</th>
+                    <th sec:authorize="hasRole('ADMIN')"></th></tr></thead>
+                <tbody>
+                <tr th:each="s : ${servicios}">
+                    <td data-etiqueta="Servicio">
+                        <div class="fw-semibold" th:text="${s.nombre}"></div>
+                        <div class="texto-ayuda" th:if="${s.descripcion}" th:text="${s.descripcion}"></div>
+                    </td>
+                    <td data-etiqueta="Modalidad" th:text="${s.modalidad.etiqueta}"></td>
+                    <td data-etiqueta="Tarifa neta" class="text-end"
+                        th:text="${@fmt.pesos(s.tarifa)} + (${s.modalidad.name() == 'POR_HORA'} ? ' por hora' : '')"></td>
+                    <td data-etiqueta="Estado"><span class="etiqueta" th:classappend="${s.activo} ? 'etiqueta-exito'"
+                                                     th:text="${s.activo} ? 'Activo' : 'Inactivo'"></span></td>
+                    <td class="acciones" sec:authorize="hasRole('ADMIN')">
+                        <a th:href="@{/servicios/{id}/editar(id=${s.id})}" class="btn btn-secundario btn-sm">Editar</a>
+                        <form th:action="@{/servicios/{id}/estado(id=${s.id})}" method="post" class="d-inline">
+                            <input type="hidden" name="activo" th:value="${!s.activo}">
+                            <button type="submit" class="btn btn-sm" th:classappend="${s.activo} ? 'btn-peligro' : 'btn-secundario'"
+                                    th:text="${s.activo} ? 'Desactivar' : 'Activar'"></button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
 </main>
-<script th:replace="~{fragmentos :: scripts}"></script>
+<th:block th:replace="~{fragmentos :: pie}"></th:block>
 </body>
 </html>

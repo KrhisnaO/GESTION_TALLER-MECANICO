@@ -2,37 +2,47 @@
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragmentos :: head('Usuarios')}"></head>
 <body>
-<nav th:replace="~{fragmentos :: nav}"></nav>
-<main class="container py-4">
-    <div th:replace="~{fragmentos :: mensajes}"></div>
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h1 class="h3 mb-0">Usuarios</h1>
-        <a th:href="@{/usuarios/nuevo}" class="btn btn-primary">Nuevo usuario</a>
-    </div>
-    <div class="table-responsive">
-        <table class="table table-hover align-middle">
-            <thead><tr><th>Usuario</th><th>Nombre</th><th>Rol</th><th>Estado</th><th></th></tr></thead>
-            <tbody>
-            <tr th:each="u : ${usuarios}">
-                <td th:text="${u.username}"></td>
-                <td th:text="${u.nombre}"></td>
-                <td th:text="${u.rol.etiqueta}"></td>
-                <td><span class="badge" th:classappend="${u.activo} ? 'bg-success' : 'bg-secondary'"
-                          th:text="${u.activo} ? 'Activo' : 'Inactivo'"></span></td>
-                <td class="text-end text-nowrap">
-                    <a th:href="@{/usuarios/{id}/editar(id=${u.id})}" class="btn btn-sm btn-outline-secondary">Editar</a>
-                    <form th:action="@{/usuarios/{id}/estado(id=${u.id})}" method="post" class="d-inline">
-                        <input type="hidden" name="activo" th:value="${!u.activo}">
-                        <button type="submit" class="btn btn-sm"
-                                th:classappend="${u.activo} ? 'btn-outline-danger' : 'btn-outline-success'"
-                                th:text="${u.activo} ? 'Desactivar' : 'Activar'"></button>
-                    </form>
-                </td>
-            </tr>
-            </tbody>
-        </table>
-    </div>
+<th:block th:replace="~{fragmentos :: navegacion('usuarios')}"></th:block>
+<main class="app-contenido" id="contenido">
+    <th:block th:replace="~{fragmentos :: mensajes}"></th:block>
+
+    <header class="encabezado-pagina">
+        <div>
+            <h1>Usuarios</h1>
+            <p class="descripcion">Cuentas del personal y su perfil de acceso. Una cuenta desactivada no puede iniciar sesión.</p>
+        </div>
+        <div class="encabezado-acciones">
+            <a th:href="@{/usuarios/nuevo}" class="btn btn-primary"><i class="bi bi-plus-lg" aria-hidden="true"></i>Nuevo usuario</a>
+        </div>
+    </header>
+
+    <section class="panel">
+        <div class="table-responsive">
+            <table class="table tabla tabla-adaptable">
+                <thead><tr><th>Nombre</th><th>Usuario</th><th>Perfil</th><th>Estado</th><th></th></tr></thead>
+                <tbody>
+                <tr th:each="u : ${usuarios}">
+                    <td data-etiqueta="Nombre" class="fw-semibold" th:text="${u.nombre}"></td>
+                    <td data-etiqueta="Usuario" th:text="${u.username}"></td>
+                    <td data-etiqueta="Perfil" th:text="${u.rol.etiqueta}"></td>
+                    <td data-etiqueta="Estado"><span class="etiqueta" th:classappend="${u.activo} ? 'etiqueta-exito'"
+                                                     th:text="${u.activo} ? 'Activo' : 'Inactivo'"></span></td>
+                    <td class="acciones">
+                        <a th:href="@{/usuarios/{id}/editar(id=${u.id})}" class="btn btn-secundario btn-sm">Editar</a>
+                        <form th:action="@{/usuarios/{id}/estado(id=${u.id})}" method="post" class="d-inline"
+                              th:attr="data-confirmar=${u.activo} ? ${u.nombre} + ' no podrá iniciar sesión hasta que se reactive su cuenta.' : null"
+                              data-confirmar-accion="Desactivar usuario">
+                            <input type="hidden" name="activo" th:value="${!u.activo}">
+                            <button type="submit" class="btn btn-sm" th:classappend="${u.activo} ? 'btn-peligro' : 'btn-secundario'"
+                                    th:text="${u.activo} ? 'Desactivar' : 'Activar'"></button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
 </main>
-<script th:replace="~{fragmentos :: scripts}"></script>
+<th:block th:replace="~{fragmentos :: pie}"></th:block>
 </body>
 </html>

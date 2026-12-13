@@ -2,96 +2,132 @@
 <html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head th:replace="~{fragmentos :: head('Presupuesto')}"></head>
 <body>
-<nav th:replace="~{fragmentos :: nav}"></nav>
-<main class="container py-4">
-    <div th:replace="~{fragmentos :: mensajes}"></div>
+<th:block th:replace="~{fragmentos :: navegacion('ordenes')}"></th:block>
+<main class="app-contenido" id="contenido">
+    <th:block th:replace="~{fragmentos :: mensajes}"></th:block>
 
-    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+    <header class="encabezado-pagina">
         <div>
-            <h1 class="h3 mb-1" th:text="'Presupuesto ' + ${p.orden.codigo} + ' · v' + ${p.numeroVersion}"></h1>
-            <div class="text-muted">
-                <span th:text="${p.orden.vehiculo.descripcion}"></span> ·
-                <span class="badge text-bg-light border" th:text="${p.estado.etiqueta}"></span>
+            <nav class="migas" aria-label="Ruta">
+                <a th:href="@{/ordenes}">Órdenes</a><i class="bi bi-chevron-right" aria-hidden="true"></i>
+                <a th:href="@{'/ordenes/' + ${p.orden.id} + '#presupuestos'}" th:text="${p.orden.codigo}"></a><i class="bi bi-chevron-right" aria-hidden="true"></i>
+                <span th:text="'Versión ' + ${p.numeroVersion}"></span>
+            </nav>
+            <div class="cabecera-orden">
+                <span th:replace="~{fragmentos :: patente(${p.orden.vehiculo.patente})}"></span>
+                <h1 th:text="'Presupuesto, versión ' + ${p.numeroVersion}">Presupuesto</h1>
+                <span class="etiqueta" th:text="${p.estado.etiqueta}"
+                      th:classappend="${p.estado.name() == 'APROBADO'} ? 'etiqueta-exito' : (${p.estado.name() == 'RECHAZADO'} ? 'etiqueta-peligro' : (${p.estado.name() == 'AUTORIZADO'} ? 'etiqueta-aviso' : ''))"></span>
             </div>
-            <div class="small text-muted">
-                <span th:text="'Creado por ' + ${p.creadoPor} + ' el ' + ${@fmt.fecha(p.fechaCreacion)}"></span>
-                <span th:if="${p.autorizadoPor}" th:text="' · Autorizado por ' + ${p.autorizadoPor} + ' el ' + ${@fmt.fecha(p.fechaAutorizacion)}"></span>
-                <span th:if="${p.fechaDecision}" th:text="' · Decisión del cliente el ' + ${@fmt.fecha(p.fechaDecision)}"></span>
-            </div>
+            <p class="descripcion">
+                Creado por <span th:text="${p.creadoPor}"></span> el <span th:text="${@fmt.fecha(p.fechaCreacion)}"></span>.
+                <th:block th:if="${p.autorizadoPor}">Autorizado por <span th:text="${p.autorizadoPor}"></span> el
+                    <span th:text="${@fmt.fecha(p.fechaAutorizacion)}"></span>.</th:block>
+                <th:block th:if="${p.fechaDecision}">Decisión del cliente el <span th:text="${@fmt.fecha(p.fechaDecision)}"></span>.</th:block>
+            </p>
         </div>
-        <div class="d-flex gap-2">
-            <a th:href="@{/presupuestos/{id}/pdf(id=${p.id})}" class="btn btn-outline-secondary" target="_blank">Ver PDF</a>
-            <a th:href="@{'/ordenes/' + ${p.orden.id} + '#presupuestos'}" class="btn btn-outline-secondary">Volver a la orden</a>
+        <div class="encabezado-acciones">
+            <a th:href="@{/presupuestos/{id}/pdf(id=${p.id})}" class="btn btn-secundario" target="_blank" rel="noopener">
+                <i class="bi bi-file-earmark-pdf" aria-hidden="true"></i>Ver PDF</a>
+        </div>
+    </header>
+
+    <div th:if="${p.editable}" class="alerta alerta-aviso">
+        <i class="bi bi-info-circle-fill" aria-hidden="true"></i>
+        <div>Esta versión es un borrador y el cliente aún no la ve.
+            <span sec:authorize="hasRole('RECEPCION')">Cuando esté lista, solicite a administración que la autorice.</span>
+            <span sec:authorize="hasRole('ADMIN')">Al autorizarla quedará disponible en el enlace del cliente.</span>
         </div>
     </div>
 
-    <div class="table-responsive">
-        <table class="table align-middle">
-            <thead><tr><th>Tipo</th><th>Detalle</th><th class="text-end">Cantidad</th><th class="text-end">Precio unit.</th>
-                <th class="text-end">Subtotal</th><th th:if="${p.editable}"></th></tr></thead>
-            <tbody>
-            <tr th:if="${#lists.isEmpty(p.detalles)}"><td colspan="6" class="text-muted">Agregue servicios o repuestos.</td></tr>
-            <tr th:each="d : ${p.detalles}">
-                <td th:text="${d.tipo.etiqueta}"></td>
-                <td th:text="${d.descripcion}"></td>
-                <td class="text-end" th:text="${@fmt.cantidad(d.cantidad)}"></td>
-                <td class="text-end" th:text="${@fmt.pesos(d.precioUnitario)}"></td>
-                <td class="text-end" th:text="${@fmt.pesos(d.subtotal)}"></td>
-                <td th:if="${p.editable}" class="text-end">
-                    <form th:action="@{/presupuestos/{id}/detalles/{d}/quitar(id=${p.id},d=${d.id})}" method="post">
-                        <button type="submit" class="btn btn-sm btn-outline-danger">Quitar</button>
-                    </form>
-                </td>
-            </tr>
-            </tbody>
-            <tfoot>
-            <tr><th colspan="4" class="text-end">Neto</th><td class="text-end" th:text="${@fmt.pesos(p.neto)}"></td><td th:if="${p.editable}"></td></tr>
-            <tr><th colspan="4" class="text-end" th:text="'IVA ' + ${p.tasaImpuesto.movePointRight(2).stripTrailingZeros().toPlainString()} + '%'"></th>
-                <td class="text-end" th:text="${@fmt.pesos(p.impuesto)}"></td><td th:if="${p.editable}"></td></tr>
-            <tr><th colspan="4" class="text-end">Total</th><th class="text-end" th:text="${@fmt.pesos(p.total)}"></th><td th:if="${p.editable}"></td></tr>
-            </tfoot>
-        </table>
-    </div>
+    <section class="panel">
+        <div class="panel-encabezado"><h2>Detalle</h2></div>
+        <div th:if="${#lists.isEmpty(p.detalles)}" class="vacio">
+            <i class="bi bi-receipt" aria-hidden="true"></i>
+            <p>Agregue servicios o repuestos para calcular el presupuesto.</p>
+        </div>
+        <div class="table-responsive" th:unless="${#lists.isEmpty(p.detalles)}">
+            <table class="table tabla tabla-adaptable">
+                <thead>
+                <tr><th>Tipo</th><th>Detalle</th><th class="text-end">Cantidad</th><th class="text-end">Precio unitario</th>
+                    <th class="text-end">Subtotal</th><th th:if="${p.editable}"></th></tr>
+                </thead>
+                <tbody>
+                <tr th:each="d : ${p.detalles}">
+                    <td data-etiqueta="Tipo"><span class="etiqueta" th:text="${d.tipo.etiqueta}"></span></td>
+                    <td data-etiqueta="Detalle" th:text="${d.descripcion}"></td>
+                    <td data-etiqueta="Cantidad" class="text-end" th:text="${@fmt.cantidad(d.cantidad)}"></td>
+                    <td data-etiqueta="Precio unitario" class="text-end" th:text="${@fmt.pesos(d.precioUnitario)}"></td>
+                    <td data-etiqueta="Subtotal" class="text-end" th:text="${@fmt.pesos(d.subtotal)}"></td>
+                    <td th:if="${p.editable}" class="acciones">
+                        <form th:action="@{/presupuestos/{id}/detalles/{d}/quitar(id=${p.id},d=${d.id})}" method="post">
+                            <button type="submit" class="btn btn-peligro btn-sm" th:attr="aria-label='Quitar ' + ${d.descripcion}">
+                                <i class="bi bi-trash3" aria-hidden="true"></i>Quitar</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="panel-pie">
+            <div class="resumen-montos mb-0">
+                <div><span>Neto</span><strong th:text="${@fmt.pesos(p.neto)}"></strong></div>
+                <div><span th:text="'IVA ' + ${p.tasaImpuesto.movePointRight(2).stripTrailingZeros().toPlainString()} + '%'">IVA</span>
+                    <strong th:text="${@fmt.pesos(p.impuesto)}"></strong></div>
+                <div><span>Total</span><strong th:text="${@fmt.pesos(p.total)}"></strong></div>
+            </div>
+        </div>
+    </section>
 
-    <div th:if="${p.editable}" sec:authorize="hasAnyRole('ADMIN','RECEPCION')" class="row g-3">
-        <div class="col-md-6">
-            <form th:action="@{/presupuestos/{id}/servicios(id=${p.id})}" method="post" class="card card-body">
-                <h2 class="h6">Agregar servicio</h2>
-                <select name="servicioId" class="form-select form-select-sm mb-2" required aria-label="Servicio">
-                    <option value="">Seleccione</option>
-                    <option th:each="s : ${servicios}" th:value="${s.id}"
-                            th:text="${s.nombre} + ' · ' + ${@fmt.pesos(s.tarifa)} + (${s.modalidad.name() == 'POR_HORA'} ? ' / hora' : '')"></option>
-                </select>
-                <label for="cantidadServicio" class="form-label small">Cantidad u horas</label>
-                <input type="number" id="cantidadServicio" name="cantidad" class="form-control form-control-sm mb-2" min="0.5" step="0.5" value="1" required>
-                <button type="submit" class="btn btn-sm btn-outline-primary">Agregar servicio</button>
+    <th:block th:if="${p.editable}">
+        <div class="row g-4" sec:authorize="hasAnyRole('ADMIN','RECEPCION')">
+            <div class="col-lg-6">
+                <form th:action="@{/presupuestos/{id}/servicios(id=${p.id})}" method="post" class="panel h-100 mb-0">
+                    <div class="panel-encabezado"><h2>Agregar servicio</h2></div>
+                    <div class="panel-cuerpo">
+                        <label for="servicioId" class="form-label">Servicio</label>
+                        <select id="servicioId" name="servicioId" class="form-select mb-3" required>
+                            <option value="">Seleccione</option>
+                            <option th:each="s : ${servicios}" th:value="${s.id}"
+                                    th:text="${s.nombre} + ', ' + ${@fmt.pesos(s.tarifa)} + (${s.modalidad.name() == 'POR_HORA'} ? ' por hora' : '')"></option>
+                        </select>
+                        <label for="cantidad-servicio" class="form-label">Cantidad u horas</label>
+                        <input type="number" id="cantidad-servicio" name="cantidad" class="form-control mb-3" min="0.5" step="0.5" value="1" required>
+                        <button type="submit" class="btn btn-secundario w-100"><i class="bi bi-plus-lg" aria-hidden="true"></i>Agregar servicio</button>
+                    </div>
+                </form>
+            </div>
+            <div class="col-lg-6">
+                <form th:action="@{/presupuestos/{id}/repuestos(id=${p.id})}" method="post" class="panel h-100 mb-0">
+                    <div class="panel-encabezado"><h2>Agregar repuesto</h2></div>
+                    <div class="panel-cuerpo">
+                        <label for="repuestoId" class="form-label">Repuesto</label>
+                        <select id="repuestoId" name="repuestoId" class="form-select mb-3" required>
+                            <option value="">Seleccione</option>
+                            <option th:each="r : ${repuestos}" th:value="${r.id}"
+                                    th:text="${r.codigo} + '  ' + ${r.nombre} + ', ' + ${@fmt.pesos(r.precioVenta)}"></option>
+                        </select>
+                        <label for="cantidad-repuesto" class="form-label">Cantidad</label>
+                        <input type="number" id="cantidad-repuesto" name="cantidad" class="form-control mb-3" min="1" step="1" value="1" required>
+                        <button type="submit" class="btn btn-secundario w-100"><i class="bi bi-plus-lg" aria-hidden="true"></i>Agregar repuesto</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2 mt-4" sec:authorize="hasAnyRole('ADMIN','RECEPCION')">
+            <form sec:authorize="hasRole('ADMIN')" th:action="@{/presupuestos/{id}/autorizar(id=${p.id})}" method="post"
+                  th:attr="data-confirmar='La versión ' + ${p.numeroVersion} + ' por ' + ${@fmt.pesos(p.total)} + ' quedará visible para el cliente y ya no podrá modificarse.'"
+                  data-confirmar-accion="Autorizar y enviar">
+                <button type="submit" class="btn btn-primary">Autorizar y enviar al cliente</button>
+            </form>
+            <form th:action="@{/presupuestos/{id}/descartar(id=${p.id})}" method="post"
+                  data-confirmar="Se eliminará este borrador y todas sus líneas." data-confirmar-accion="Descartar borrador">
+                <button type="submit" class="btn btn-peligro">Descartar borrador</button>
             </form>
         </div>
-        <div class="col-md-6">
-            <form th:action="@{/presupuestos/{id}/repuestos(id=${p.id})}" method="post" class="card card-body">
-                <h2 class="h6">Agregar repuesto</h2>
-                <select name="repuestoId" class="form-select form-select-sm mb-2" required aria-label="Repuesto">
-                    <option value="">Seleccione</option>
-                    <option th:each="r : ${repuestos}" th:value="${r.id}"
-                            th:text="${r.codigo} + ' · ' + ${r.nombre} + ' · ' + ${@fmt.pesos(r.precioVenta)}"></option>
-                </select>
-                <label for="cantidadRepuesto" class="form-label small">Cantidad</label>
-                <input type="number" id="cantidadRepuesto" name="cantidad" class="form-control form-control-sm mb-2" min="1" step="1" value="1" required>
-                <button type="submit" class="btn btn-sm btn-outline-primary">Agregar repuesto</button>
-            </form>
-        </div>
-        <div class="col-12 d-flex flex-wrap gap-2">
-            <form sec:authorize="hasRole('ADMIN')" th:action="@{/presupuestos/{id}/autorizar(id=${p.id})}" method="post">
-                <button type="submit" class="btn btn-success">Autorizar y enviar al cliente</button>
-            </form>
-            <form th:action="@{/presupuestos/{id}/descartar(id=${p.id})}" method="post">
-                <button type="submit" class="btn btn-outline-danger">Descartar borrador</button>
-            </form>
-        </div>
-        <p sec:authorize="hasRole('RECEPCION')" class="small text-muted">
-            Cuando esté listo, solicite a administración que autorice esta versión para enviarla al cliente.</p>
-    </div>
+    </th:block>
 </main>
-<script th:replace="~{fragmentos :: scripts}"></script>
+<th:block th:replace="~{fragmentos :: pie}"></th:block>
 </body>
 </html>

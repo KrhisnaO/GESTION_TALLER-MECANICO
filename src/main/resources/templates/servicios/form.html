@@ -2,42 +2,57 @@
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragmentos :: head('Servicio')}"></head>
 <body>
-<nav th:replace="~{fragmentos :: nav}"></nav>
-<main class="container py-4" style="max-width: 640px;">
-    <div th:replace="~{fragmentos :: mensajes}"></div>
-    <h1 class="h3 mb-3" th:text="${servicioId} ? 'Editar servicio' : 'Nuevo servicio'"></h1>
+<th:block th:replace="~{fragmentos :: navegacion('servicios')}"></th:block>
+<main class="app-contenido" id="contenido">
+    <th:block th:replace="~{fragmentos :: mensajes}"></th:block>
+
+    <header class="encabezado-pagina">
+        <div>
+            <nav class="migas" aria-label="Ruta">
+                <a th:href="@{/servicios}">Servicios y tarifas</a><i class="bi bi-chevron-right" aria-hidden="true"></i>
+                <span th:text="${servicioId} ? 'Editar servicio' : 'Nuevo servicio'"></span>
+            </nav>
+            <h1 th:text="${servicioId} ? 'Editar servicio' : 'Nuevo servicio'">Servicio</h1>
+        </div>
+    </header>
+
     <form th:action="${servicioId} ? @{/servicios/{id}/editar(id=${servicioId})} : @{/servicios/nuevo}"
-          th:object="${form}" method="post" class="card card-body">
-        <div class="mb-3">
-            <label for="nombre" class="form-label">Nombre</label>
-            <input type="text" id="nombre" th:field="*{nombre}" class="form-control"
-                   th:classappend="${#fields.hasErrors('nombre')} ? 'is-invalid'">
-            <div class="invalid-feedback" th:errors="*{nombre}"></div>
-        </div>
-        <div class="mb-3">
-            <label for="descripcion" class="form-label">Descripción</label>
-            <textarea id="descripcion" th:field="*{descripcion}" class="form-control" rows="2"></textarea>
-        </div>
-        <div class="row">
-            <div class="col-md-6 mb-3">
-                <label for="modalidad" class="form-label">Modalidad</label>
-                <select id="modalidad" th:field="*{modalidad}" class="form-select">
-                    <option th:each="m : ${modalidades}" th:value="${m}" th:text="${m.etiqueta}"></option>
-                </select>
+          th:object="${form}" method="post" class="panel formulario">
+        <div class="panel-cuerpo">
+            <div class="mb-3">
+                <label for="nombre" class="form-label">Nombre</label>
+                <input type="text" id="nombre" th:field="*{nombre}" class="form-control"
+                       th:classappend="${#fields.hasErrors('nombre')} ? 'is-invalid'">
+                <div class="invalid-feedback" th:errors="*{nombre}"></div>
             </div>
-            <div class="col-md-6 mb-3">
-                <label for="tarifa" class="form-label">Tarifa neta ($)</label>
-                <input type="number" id="tarifa" th:field="*{tarifa}" class="form-control" min="1" step="1"
-                       th:classappend="${#fields.hasErrors('tarifa')} ? 'is-invalid'">
-                <div class="invalid-feedback" th:errors="*{tarifa}"></div>
+            <div class="mb-3">
+                <label for="descripcion" class="form-label">Descripción</label>
+                <textarea id="descripcion" th:field="*{descripcion}" class="form-control" rows="2" maxlength="300"></textarea>
+            </div>
+            <div class="row g-3">
+                <div class="col-sm-6">
+                    <label for="modalidad" class="form-label">Modalidad de cobro</label>
+                    <select id="modalidad" th:field="*{modalidad}" class="form-select">
+                        <option th:each="m : ${modalidades}" th:value="${m}" th:text="${m.etiqueta}"></option>
+                    </select>
+                </div>
+                <div class="col-sm-6">
+                    <label for="tarifa" class="form-label">Tarifa neta</label>
+                    <div class="input-group has-validation">
+                        <span class="input-group-text">$</span>
+                        <input type="number" id="tarifa" th:field="*{tarifa}" class="form-control" min="1" step="1" inputmode="numeric"
+                               th:classappend="${#fields.hasErrors('tarifa')} ? 'is-invalid'">
+                        <div class="invalid-feedback" th:errors="*{tarifa}"></div>
+                    </div>
+                </div>
             </div>
         </div>
-        <div class="d-flex gap-2">
-            <button type="submit" class="btn btn-primary">Guardar</button>
-            <a th:href="@{/servicios}" class="btn btn-outline-secondary">Cancelar</a>
+        <div class="panel-pie acciones-formulario">
+            <button type="submit" class="btn btn-primary">Guardar servicio</button>
+            <a th:href="@{/servicios}" class="btn btn-secundario">Cancelar</a>
         </div>
     </form>
 </main>
-<script th:replace="~{fragmentos :: scripts}"></script>
+<th:block th:replace="~{fragmentos :: pie}"></th:block>
 </body>
 </html>

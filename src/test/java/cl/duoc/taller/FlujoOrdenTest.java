@@ -3,36 +3,41 @@ package cl.duoc.taller;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import cl.duoc.taller.clientes.ClienteForm;
-import cl.duoc.taller.clientes.ClienteService;
-import cl.duoc.taller.clientes.TipoCliente;
-import cl.duoc.taller.clientes.Vehiculo;
-import cl.duoc.taller.clientes.VehiculoForm;
-import cl.duoc.taller.comun.RecursoNoEncontradoException;
-import cl.duoc.taller.comun.ReglaNegocioException;
-import cl.duoc.taller.indicadores.IndicadoresService;
-import cl.duoc.taller.inventario.InventarioService;
-import cl.duoc.taller.inventario.MovimientoInventario;
-import cl.duoc.taller.inventario.RepuestoForm;
-import cl.duoc.taller.ordenes.Combustible;
-import cl.duoc.taller.ordenes.EstadoOrden;
-import cl.duoc.taller.ordenes.Orden;
-import cl.duoc.taller.ordenes.OrdenForm;
-import cl.duoc.taller.ordenes.OrdenService;
-import cl.duoc.taller.pagos.MetodoPago;
-import cl.duoc.taller.pagos.Pago;
-import cl.duoc.taller.pagos.PagoService;
-import cl.duoc.taller.pagos.SaldoService;
-import cl.duoc.taller.portal.EnlaceService;
-import cl.duoc.taller.presupuestos.Presupuesto;
-import cl.duoc.taller.presupuestos.PresupuestoService;
-import cl.duoc.taller.seguridad.UsuarioRepository;
-import cl.duoc.taller.servicios.Modalidad;
-import cl.duoc.taller.servicios.Servicio;
-import cl.duoc.taller.servicios.ServicioForm;
-import cl.duoc.taller.servicios.ServicioService;
+import cl.duoc.taller.dto.ClienteForm;
+import cl.duoc.taller.dto.Indicadores;
+import cl.duoc.taller.dto.OrdenForm;
+import cl.duoc.taller.dto.RepuestoForm;
+import cl.duoc.taller.dto.ServicioForm;
+import cl.duoc.taller.dto.ServicioFrecuencia;
+import cl.duoc.taller.dto.VehiculoForm;
+import cl.duoc.taller.entity.MovimientoInventario;
+import cl.duoc.taller.entity.Orden;
+import cl.duoc.taller.entity.Pago;
+import cl.duoc.taller.entity.Presupuesto;
+import cl.duoc.taller.entity.Servicio;
+import cl.duoc.taller.entity.Vehiculo;
+import cl.duoc.taller.enums.Combustible;
+import cl.duoc.taller.enums.EstadoOrden;
+import cl.duoc.taller.enums.MetodoPago;
+import cl.duoc.taller.enums.Modalidad;
+import cl.duoc.taller.enums.TipoCliente;
+import cl.duoc.taller.exception.RecursoNoEncontradoException;
+import cl.duoc.taller.exception.ReglaNegocioException;
+import cl.duoc.taller.repository.OrdenRepository;
+import cl.duoc.taller.repository.UsuarioRepository;
+import cl.duoc.taller.service.ClienteService;
+import cl.duoc.taller.service.EnlaceService;
+import cl.duoc.taller.service.IndicadoresService;
+import cl.duoc.taller.service.InventarioService;
+import cl.duoc.taller.service.OrdenService;
+import cl.duoc.taller.service.PagoService;
+import cl.duoc.taller.service.PresupuestoService;
+import cl.duoc.taller.service.SaldoService;
+import cl.duoc.taller.service.ServicioService;
+import cl.duoc.taller.util.Rut;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -64,6 +69,7 @@ class FlujoOrdenTest {
     @Autowired private InventarioService inventarioService;
     @Autowired private EnlaceService enlaceService;
     @Autowired private IndicadoresService indicadoresService;
+    @Autowired private OrdenRepository ordenRepository;
 
     @AfterEach
     void limpiarSesion() {
@@ -210,15 +216,28 @@ class FlujoOrdenTest {
         Orden orden = ordenNueva();
         como("recepcion");
         assertThatThrownBy(() -> enlaceService.emitir(orden.getId(), 7)).isInstanceOf(AccessDeniedException.class);
+        assertThat(enlaceService.enlaceVigente(orden.getId())).isEmpty();
 
         como("admin");
         String token = enlaceService.emitir(orden.getId(), 7);
         assertThat(enlaceService.resolver(token).getId()).isEqualTo(orden.getId());
         assertThatThrownBy(() -> enlaceService.resolver(token + "x")).isInstanceOf(RecursoNoEncontradoException.class);
 
+        como("recepcion");
+        assertThat(enlaceService.enlaceVigente(orden.getId()).orElseThrow().url()).endsWith("/seguimiento/" + token);
+        como("mecanico1");
+        assertThatThrownBy(() -> enlaceService.enlaceVigente(orden.getId())).isInstanceOf(AccessDeniedException.class);
+
+        como("admin");
+        String nuevo = enlaceService.emitir(orden.getId(), 7);
+        assertThatThrownBy(() -> enlaceService.resolver(token)).isInstanceOf(RecursoNoEncontradoException.class);
+        assertThat(enlaceService.resolver(nuevo).getId()).isEqualTo(orden.getId());
+
         Long enlaceId = enlaceService.enlacesDeOrden(orden.getId()).get(0).getId();
         enlaceService.revocar(enlaceId);
-        assertThatThrownBy(() -> enlaceService.resolver(token)).isInstanceOf(RecursoNoEncontradoException.class);
+        assertThatThrownBy(() -> enlaceService.resolver(nuevo)).isInstanceOf(RecursoNoEncontradoException.class);
+        como("recepcion");
+        assertThat(enlaceService.enlaceVigente(orden.getId())).isEmpty();
     }
 
     @Test
@@ -248,13 +267,92 @@ class FlujoOrdenTest {
         assertThat(antes.subtract(despues)).isEqualByComparingTo("5000");
     }
 
+    @Test
+    void cp23TotalesCobrosYDuracionDelPeriodo() {
+        Orden abierta = ordenNueva();
+        presupuestoAprobado(abierta, servicio("Servicio CP23 uno", "40000"));
+        Orden entregada = ordenNueva();
+        presupuestoAprobado(entregada, servicio("Servicio CP23 dos", "20000"));
+
+        como("recepcion");
+        pagoService.registrar(abierta.getId(), new BigDecimal("10000"), MetodoPago.EFECTIVO, null);
+        Pago anulado = pagoService.registrar(abierta.getId(), new BigDecimal("5000"), MetodoPago.EFECTIVO, null);
+        pagoService.registrar(entregada.getId(), new BigDecimal("23800"), MetodoPago.EFECTIVO, null);
+        como("admin");
+        pagoService.anular(anulado.getId(), "Prueba CP23");
+
+        entregar(entregada.getId());
+        Orden guardada = ordenRepository.findById(entregada.getId()).orElseThrow();
+        guardada.setFechaIngreso(guardada.getFechaEntrega().minusHours(4));
+        ordenRepository.saveAndFlush(guardada);
+
+        como("admin");
+        LocalDate hoy = LocalDate.now();
+        Indicadores ind = indicadoresService.calcular(hoy.minusDays(1), hoy);
+        assertThat(ind.cobros()).isEqualByComparingTo("33800");
+        assertThat(ind.saldoPendiente()).isEqualByComparingTo("37600");
+        assertThat(ind.ordenesEntregadas()).isEqualTo(1);
+        assertThat(ind.promedioHorasAtencion()).isEqualByComparingTo("4.0");
+    }
+
+    @Test
+    void cp25ServiciosSoloDeLaUltimaVersionAprobada() {
+        Servicio a = servicio("Servicio A CP25", "10000");
+        Servicio b = servicio("Servicio B CP25", "8000");
+
+        Orden primera = ordenNueva();
+        presupuestoAprobado(primera, a);
+        como("recepcion");
+        Presupuesto v2 = presupuestoService.crearVersion(primera.getId());
+        presupuestoService.agregarServicio(v2.getId(), a.getId(), BigDecimal.ONE);
+        presupuestoService.agregarServicio(v2.getId(), b.getId(), BigDecimal.ONE);
+        aprobarComoCliente(primera, v2);
+        como("recepcion");
+        Presupuesto v3 = presupuestoService.crearVersion(primera.getId());
+        presupuestoService.agregarServicio(v3.getId(), a.getId(), new BigDecimal("5"));
+        como("admin");
+        presupuestoService.autorizar(v3.getId());
+        SecurityContextHolder.clearContext();
+        presupuestoService.registrarDecisionCliente(primera.getId(), v3.getId(), false);
+
+        Orden segunda = ordenNueva();
+        presupuestoAprobado(segunda, a);
+
+        como("admin");
+        LocalDate hoy = LocalDate.now();
+        List<ServicioFrecuencia> servicios = indicadoresService.calcular(hoy.minusDays(1), hoy).servicios();
+        assertThat(servicios).hasSize(2);
+        assertThat(servicios.get(0).servicio()).isEqualTo("Servicio A CP25");
+        assertThat(servicios.get(0).cantidad()).isEqualByComparingTo("3");
+        assertThat(servicios.get(1).servicio()).isEqualTo("Servicio B CP25");
+        assertThat(servicios.get(1).cantidad()).isEqualByComparingTo("1");
+    }
+
+    private void entregar(Long ordenId) {
+        como("recepcion");
+        ordenService.cambiarEstado(ordenId, EstadoOrden.EN_DIAGNOSTICO, null);
+        como("mecanico1");
+        ordenService.cambiarEstado(ordenId, EstadoOrden.EN_REPARACION, null);
+        ordenService.registrarControl(ordenId, true, null);
+        ordenService.cambiarEstado(ordenId, EstadoOrden.LISTA, null);
+        como("recepcion");
+        ordenService.cambiarEstado(ordenId, EstadoOrden.ENTREGADA, null);
+    }
+
+    private void aprobarComoCliente(Orden orden, Presupuesto p) {
+        como("admin");
+        presupuestoService.autorizar(p.getId());
+        SecurityContextHolder.clearContext();
+        presupuestoService.registrarDecisionCliente(orden.getId(), p.getId(), true);
+    }
+
     private Orden ordenNueva() {
         como("recepcion");
         int n = SECUENCIA.incrementAndGet();
         ClienteForm cliente = new ClienteForm();
         cliente.setTipo(TipoCliente.PERSONA);
-        cliente.setRut(rutValido(30000000 + n));
-        cliente.setNombre("Cliente prueba " + n);
+        cliente.setRut(Rut.conDigitoVerificador(30000000 + n));
+        cliente.setNombre("Cliente de prueba " + n);
         Long clienteId = clienteService.crear(cliente).getId();
 
         VehiculoForm vehiculo = new VehiculoForm();
@@ -296,18 +394,5 @@ class FlujoOrdenTest {
         UserDetails usuario = userDetailsService.loadUserByUsername(username);
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken(usuario, null, usuario.getAuthorities()));
-    }
-
-    private static String rutValido(int cuerpo) {
-        String digitos = String.valueOf(cuerpo);
-        int suma = 0;
-        int factor = 2;
-        for (int i = digitos.length() - 1; i >= 0; i--) {
-            suma += Character.getNumericValue(digitos.charAt(i)) * factor;
-            factor = factor == 7 ? 2 : factor + 1;
-        }
-        int resto = 11 - (suma % 11);
-        String dv = resto == 11 ? "0" : resto == 10 ? "K" : String.valueOf(resto);
-        return digitos + "-" + dv;
     }
 }

@@ -4,49 +4,136 @@
 <head th:fragment="head(titulo)">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title th:text="${titulo} + ' | Taller'">Taller</title>
-    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.3/css/bootstrap.min.css}">
+    <meta name="theme-color" content="#1e2a32">
+    <title th:text="${titulo} + ' | Taller mecánico'">Taller mecánico</title>
+    <link rel="stylesheet" th:href="@{/vendor/bootstrap/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/vendor/bootstrap-icons/bootstrap-icons.min.css}">
     <link rel="stylesheet" th:href="@{/css/taller.css}">
 </head>
 
 <body>
 
-<nav th:fragment="nav" class="navbar navbar-expand-lg navbar-dark bg-dark">
-    <div class="container">
-        <a class="navbar-brand" th:href="@{/ordenes}">Taller</a>
-        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu"
-                aria-controls="menu" aria-expanded="false" aria-label="Menú">
-            <span class="navbar-toggler-icon"></span>
+<th:block th:fragment="navegacion(seccion)">
+    <a class="saltar-contenido" href="#contenido">Ir al contenido</a>
+
+    <header class="barra-superior">
+        <button type="button" class="btn-menu" id="abrir-menu" aria-controls="menu-lateral" aria-expanded="false"
+                aria-label="Abrir menú">
+            <i class="bi bi-list" aria-hidden="true"></i>
         </button>
-        <div class="collapse navbar-collapse" id="menu">
-            <ul class="navbar-nav me-auto">
-                <li class="nav-item"><a class="nav-link" th:href="@{/ordenes}">Órdenes</a></li>
-                <li class="nav-item" sec:authorize="hasAnyRole('ADMIN','RECEPCION')">
-                    <a class="nav-link" th:href="@{/clientes}">Clientes</a></li>
-                <li class="nav-item"><a class="nav-link" th:href="@{/servicios}">Servicios</a></li>
-                <li class="nav-item"><a class="nav-link" th:href="@{/inventario}">Inventario</a></li>
-                <li class="nav-item" sec:authorize="hasRole('ADMIN')">
-                    <a class="nav-link" th:href="@{/indicadores}">Indicadores</a></li>
-                <li class="nav-item" sec:authorize="hasRole('ADMIN')">
-                    <a class="nav-link" th:href="@{/usuarios}">Usuarios</a></li>
-            </ul>
-            <form th:action="@{/logout}" method="post" class="d-flex align-items-center gap-2">
-                <span class="navbar-text small" sec:authentication="name">usuario</span>
-                <button type="submit" class="btn btn-outline-light btn-sm">Salir</button>
+        <a class="marca" th:href="@{/ordenes}">
+            <span class="marca-simbolo"><i class="bi bi-wrench-adjustable" aria-hidden="true"></i></span>
+            <span class="marca-nombre">Taller mecánico</span>
+        </a>
+    </header>
+
+    <nav class="menu-lateral" id="menu-lateral" aria-label="Menú principal">
+        <a class="marca" th:href="@{/ordenes}">
+            <span class="marca-simbolo"><i class="bi bi-wrench-adjustable" aria-hidden="true"></i></span>
+            <span class="marca-nombre">Taller mecánico
+                <span class="marca-detalle">Gestión y seguimiento</span>
+            </span>
+        </a>
+        <ul class="navegacion">
+            <li>
+                <a th:href="@{/ordenes}" th:classappend="${seccion == 'ordenes'} ? 'activo'"
+                   th:attr="aria-current=${seccion == 'ordenes'} ? 'page' : null">
+                    <i class="bi bi-clipboard2-check" aria-hidden="true"></i>
+                    <span sec:authorize="hasRole('MECANICO')">Mis trabajos</span>
+                    <span sec:authorize="!hasRole('MECANICO')">Órdenes</span>
+                </a>
+            </li>
+            <li sec:authorize="hasAnyRole('ADMIN','RECEPCION')">
+                <a th:href="@{/clientes}" th:classappend="${seccion == 'clientes'} ? 'activo'"
+                   th:attr="aria-current=${seccion == 'clientes'} ? 'page' : null">
+                    <i class="bi bi-people" aria-hidden="true"></i>Clientes y vehículos
+                </a>
+            </li>
+            <li>
+                <a th:href="@{/servicios}" th:classappend="${seccion == 'servicios'} ? 'activo'"
+                   th:attr="aria-current=${seccion == 'servicios'} ? 'page' : null">
+                    <i class="bi bi-tools" aria-hidden="true"></i>Servicios y tarifas
+                </a>
+            </li>
+            <li>
+                <a th:href="@{/inventario}" th:classappend="${seccion == 'inventario'} ? 'activo'"
+                   th:attr="aria-current=${seccion == 'inventario'} ? 'page' : null">
+                    <i class="bi bi-box-seam" aria-hidden="true"></i>Inventario
+                </a>
+            </li>
+            <li sec:authorize="hasRole('ADMIN')">
+                <a th:href="@{/indicadores}" th:classappend="${seccion == 'indicadores'} ? 'activo'"
+                   th:attr="aria-current=${seccion == 'indicadores'} ? 'page' : null">
+                    <i class="bi bi-bar-chart-line" aria-hidden="true"></i>Indicadores
+                </a>
+            </li>
+            <li sec:authorize="hasRole('ADMIN')">
+                <a th:href="@{/usuarios}" th:classappend="${seccion == 'usuarios'} ? 'activo'"
+                   th:attr="aria-current=${seccion == 'usuarios'} ? 'page' : null">
+                    <i class="bi bi-person-gear" aria-hidden="true"></i>Usuarios
+                </a>
+            </li>
+        </ul>
+        <div class="sesion">
+            <div class="sesion-usuario">
+                <strong th:text="${usuarioSesion} ? ${usuarioSesion.nombre} : ${#authentication.name}">Usuario</strong>
+                <span th:if="${usuarioSesion}" th:text="${usuarioSesion.rol.etiqueta}">Perfil</span>
+            </div>
+            <form th:action="@{/logout}" method="post">
+                <button type="submit" class="btn-salir" title="Cerrar sesión" aria-label="Cerrar sesión">
+                    <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
+                </button>
             </form>
         </div>
+    </nav>
+</th:block>
+
+<th:block th:fragment="mensajes">
+    <div th:if="${error}" class="alerta alerta-error" role="alert">
+        <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+        <div th:text="${error}"></div>
     </div>
-</nav>
+    <div class="avisos" aria-live="polite">
+        <div th:if="${exito}" class="aviso" role="status">
+            <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+            <div th:text="${exito}"></div>
+            <button type="button" class="btn-close btn-close-white" aria-label="Cerrar"></button>
+        </div>
+    </div>
+</th:block>
 
-<div th:fragment="mensajes">
-    <div th:if="${exito}" class="alert alert-success" role="status" th:text="${exito}"></div>
-    <div th:if="${error}" class="alert alert-danger" role="alert" th:text="${error}"></div>
-</div>
-
-<span th:fragment="estado(estado)" class="badge" th:classappend="'estado-' + ${estado.name()}"
+<span th:fragment="estado(estado)" class="estado" th:classappend="'estado-' + ${estado.name()}"
       th:text="${estado.etiqueta}">Estado</span>
 
-<script th:fragment="scripts" th:src="@{/webjars/bootstrap/5.3.3/js/bootstrap.bundle.min.js}"></script>
+<span th:fragment="patente(valor)" class="patente" th:text="${@fmt.patente(valor)}"
+      th:attr="aria-label='Patente ' + ${valor}">AB·CD·12</span>
+
+<ol th:fragment="recorrido(etapas, actual)" class="recorrido" aria-label="Avance de la orden">
+    <li th:each="etapa : ${etapas}"
+        th:classappend="${etapa.ordinal() < actual.ordinal()} ? 'hecho' : (${etapa == actual} ? 'actual' : '')"
+        th:attr="aria-current=${etapa == actual} ? 'step' : null"
+        th:text="${etapa.etiqueta}">Etapa</li>
+</ol>
+
+<th:block th:fragment="pie">
+    <div class="modal fade" id="modal-confirmacion" tabindex="-1" aria-labelledby="titulo-confirmacion" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title h4" id="titulo-confirmacion">Confirmar acción</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body" data-mensaje></div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secundario" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-oscuro" data-aceptar>Confirmar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script th:src="@{/vendor/bootstrap/js/bootstrap.bundle.min.js}"></script>
+    <script th:src="@{/js/taller.js}"></script>
+</th:block>
 
 </body>
 </html>
