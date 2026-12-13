@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos :: head('Recibir vehículo')}"></head>
+<body>
+<nav th:replace="~{fragmentos :: nav}"></nav>
+<main class="container py-4" style="max-width: 760px;">
+    <div th:replace="~{fragmentos :: mensajes}"></div>
+    <h1 class="h3 mb-3">Recibir vehículo</h1>
+    <p class="text-muted small">Si el vehículo no está registrado, regístrelo primero desde
+        <a th:href="@{/clientes}">Clientes</a>.</p>
+    <form th:action="@{/ordenes/nueva}" th:object="${form}" method="post" class="card card-body">
+        <div class="mb-3">
+            <label for="vehiculoId" class="form-label">Vehículo</label>
+            <select id="vehiculoId" th:field="*{vehiculoId}" class="form-select"
+                    th:classappend="${#fields.hasErrors('vehiculoId')} ? 'is-invalid'">
+                <option value="">Seleccione</option>
+                <option th:each="v : ${vehiculos}" th:value="${v.id}"
+                        th:text="${v.descripcion + ' · ' + v.cliente.nombre}"></option>
+            </select>
+            <div class="invalid-feedback" th:errors="*{vehiculoId}"></div>
+        </div>
+        <div class="mb-3">
+            <label for="motivo" class="form-label">Motivo de ingreso</label>
+            <textarea id="motivo" th:field="*{motivo}" class="form-control" rows="3"
+                      th:classappend="${#fields.hasErrors('motivo')} ? 'is-invalid'"></textarea>
+            <div class="invalid-feedback" th:errors="*{motivo}"></div>
+        </div>
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                <label for="kilometraje" class="form-label">Kilometraje</label>
+                <input type="number" id="kilometraje" th:field="*{kilometraje}" class="form-control" min="0"
+                       th:classappend="${#fields.hasErrors('kilometraje')} ? 'is-invalid'">
+                <div class="invalid-feedback" th:errors="*{kilometraje}"></div>
+            </div>
+            <div class="col-md-6 mb-3">
+                <label for="combustible" class="form-label">Combustible</label>
+                <select id="combustible" th:field="*{combustible}" class="form-select"
+                        th:classappend="${#fields.hasErrors('combustible')} ? 'is-invalid'">
+                    <option value="">Seleccione</option>
+                    <option th:each="c : ${combustibles}" th:value="${c}" th:text="${c.etiqueta}"></option>
+                </select>
+                <div class="invalid-feedback" th:errors="*{combustible}"></div>
+            </div>
+        </div>
+        <div class="mb-3">
+            <label for="pertenencias" class="form-label">Pertenencias en el vehículo</label>
+            <textarea id="pertenencias" th:field="*{pertenencias}" class="form-control" rows="2"></textarea>
+        </div>
+        <div class="mb-3">
+            <label for="mecanicoId" class="form-label">Mecánico (opcional)</label>
+            <select id="mecanicoId" th:field="*{mecanicoId}" class="form-select">
+                <option value="">Asignar después</option>
+                <option th:each="m : ${mecanicos}" th:value="${m.id}" th:text="${m.nombre}"></option>
+            </select>
+        </div>
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">Registrar orden</button>
+            <a th:href="@{/ordenes}" class="btn btn-outline-secondary">Cancelar</a>
+        </div>
+        <p class="small text-muted mt-3 mb-0">Las fotos de ingreso se agregan desde la orden, una vez registrada.</p>
+    </form>
+</main>
+<script th:replace="~{fragmentos :: scripts}"></script>
+</body>
+</html>

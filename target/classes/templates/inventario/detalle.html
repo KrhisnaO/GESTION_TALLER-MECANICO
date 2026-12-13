@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragmentos :: head(${repuesto.nombre})}"></head>
+<body>
+<nav th:replace="~{fragmentos :: nav}"></nav>
+<main class="container py-4">
+    <div th:replace="~{fragmentos :: mensajes}"></div>
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+        <div>
+            <h1 class="h3 mb-1" th:text="${repuesto.nombre}"></h1>
+            <div class="text-muted">
+                <span th:text="${repuesto.codigo}"></span> ·
+                Precio <span th:text="${@fmt.pesos(repuesto.precioVenta)}"></span>
+                <span th:if="${!repuesto.activo}" class="badge bg-secondary ms-1">Inactivo</span>
+            </div>
+        </div>
+        <div class="d-flex gap-2" sec:authorize="hasRole('ADMIN')">
+            <a th:href="@{/inventario/{id}/editar(id=${repuesto.id})}" class="btn btn-outline-secondary">Editar</a>
+            <form th:action="@{/inventario/{id}/estado(id=${repuesto.id})}" method="post">
+                <input type="hidden" name="activo" th:value="${!repuesto.activo}">
+                <button type="submit" class="btn"
+                        th:classappend="${repuesto.activo} ? 'btn-outline-danger' : 'btn-outline-success'"
+                        th:text="${repuesto.activo} ? 'Desactivar' : 'Activar'"></button>
+            </form>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-sm-6 col-lg-3">
+            <div class="card card-body text-center">
+                <div class="small text-muted">Stock actual</div>
+                <div class="display-6" th:text="${repuesto.stock}"></div>
+                <span th:if="${repuesto.bajoMinimo}" class="badge bg-warning text-dark">Bajo mínimo</span>
+            </div>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+            <div class="card card-body text-center">
+                <div class="small text-muted">Stock mínimo</div>
+                <div class="display-6" th:text="${repuesto.stockMinimo}"></div>
+            </div>
+        </div>
+        <div class="col-lg-3" sec:authorize="hasAnyRole('ADMIN','RECEPCION')">
+            <form th:action="@{/inventario/{id}/entradas(id=${repuesto.id})}" method="post" class="card card-body">
+                <h2 class="h6">Registrar entrada</h2>
+                <input type="number" name="cantidad" class="form-control form-control-sm mb-2" min="1" step="1" placeholder="Cantidad" required aria-label="Cantidad">
+                <input type="text" name="motivo" class="form-control form-control-sm mb-2" maxlength="300" placeholder="Proveedor o documento" aria-label="Motivo">
+                <button type="submit" class="btn btn-sm btn-primary">Registrar entrada</button>
+            </form>
+        </div>
+        <div class="col-lg-3" sec:authorize="hasRole('ADMIN')">
+            <form th:action="@{/inventario/{id}/ajustes(id=${repuesto.id})}" method="post" class="card card-body">
+                <h2 class="h6">Ajuste de inventario</h2>
+                <input type="number" name="diferencia" class="form-control form-control-sm mb-2" step="1" placeholder="Ej: -2 o 3" required aria-label="Diferencia">
+                <input type="text" name="motivo" class="form-control form-control-sm mb-2" maxlength="300" placeholder="Motivo" required aria-label="Motivo">
+                <button type="submit" class="btn btn-sm btn-outline-primary">Registrar ajuste</button>
+            </form>
+        </div>
+    </div>
+
+    <h2 class="h5">Movimientos</h2>
+    <p th:if="${#lists.isEmpty(movimientos)}" class="text-muted">Sin movimientos.</p>
+    <div class="table-responsive" th:unless="${#lists.isEmpty(movimientos)}">
+        <table class="table table-sm align-middle">
+            <thead><tr><th>Fecha</th><th>Tipo</th><th class="text-end">Cantidad</th><th>Orden</th><th>Registró</th><th>Motivo</th><th></th></tr></thead>
+            <tbody>
+            <tr th:each="m : ${movimientos}">
+                <td th:text="${@fmt.fecha(m.fecha)}"></td>
+                <td>
+                    <span th:text="${m.tipo.etiqueta}"></span>
+                    <span th:if="${m.revertido}" class="badge bg-secondary">Revertido</span>
+                </td>
+                <td class="text-end" th:text="(${m.tipo.signo} > 0 ? '+' : '-') + ${m.cantidad}"></td>
+                <td><a th:if="${m.orden}" th:href="@{/ordenes/{id}(id=${m.orden.id})}" th:text="${m.orden.codigo}"></a></td>
+                <td th:text="${m.autor}"></td>
+                <td th:text="${m.motivo}"></td>
+                <td class="text-end">
+                    <form sec:authorize="hasRole('ADMIN')" th:if="${m.tipo.name() == 'CONSUMO' and !m.revertido}"
+                          th:action="@{/inventario/movimientos/{m}/revertir(m=${m.id})}" method="post" class="d-flex gap-1">
+                        <input type="hidden" name="volverA" th:value="'/inventario/' + ${repuesto.id}">
+                        <input type="text" name="motivo" class="form-control form-control-sm" placeholder="Motivo" required>
+                        <button type="submit" class="btn btn-sm btn-outline-danger">Revertir</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+<script th:replace="~{fragmentos :: scripts}"></script>
+</body>
+</html>

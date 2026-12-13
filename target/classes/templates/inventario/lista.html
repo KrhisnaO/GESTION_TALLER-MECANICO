@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragmentos :: head('Inventario')}"></head>
+<body>
+<nav th:replace="~{fragmentos :: nav}"></nav>
+<main class="container py-4">
+    <div th:replace="~{fragmentos :: mensajes}"></div>
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h1 class="h3 mb-0">Inventario de repuestos</h1>
+        <a sec:authorize="hasRole('ADMIN')" th:href="@{/inventario/nuevo}" class="btn btn-primary">Nuevo repuesto</a>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead><tr><th>Código</th><th>Repuesto</th><th class="text-end">Stock</th><th class="text-end">Mínimo</th>
+                <th class="text-end">Precio venta</th><th>Estado</th></tr></thead>
+            <tbody>
+            <tr th:each="r : ${repuestos}" th:classappend="${r.activo and r.bajoMinimo} ? 'table-warning'">
+                <td><a th:href="@{/inventario/{id}(id=${r.id})}" th:text="${r.codigo}"></a></td>
+                <td th:text="${r.nombre}"></td>
+                <td class="text-end">
+                    <span th:text="${r.stock}"></span>
+                    <span th:if="${r.activo and r.bajoMinimo}" class="badge bg-warning text-dark ms-1">Bajo mínimo</span>
+                </td>
+                <td class="text-end" th:text="${r.stockMinimo}"></td>
+                <td class="text-end" th:text="${@fmt.pesos(r.precioVenta)}"></td>
+                <td><span class="badge" th:classappend="${r.activo} ? 'bg-success' : 'bg-secondary'"
+                          th:text="${r.activo} ? 'Activo' : 'Inactivo'"></span></td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+<script th:replace="~{fragmentos :: scripts}"></script>
+</body>
+</html>
