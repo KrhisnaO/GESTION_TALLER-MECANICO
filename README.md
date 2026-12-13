@@ -66,21 +66,6 @@ mvn test
 
 CP16 (consumos simultáneos), CP29 (restauración), CP30 (usabilidad) y CP31 (rendimiento con JMeter) se ejecutan de forma manual según el plan.
 
-## Estructura por función
-
-| Paquete        | Función | Responsable |
-|----------------|---------|-------------|
-| `seguridad`    | F01 Usuarios y permisos | Jerko Zavedra |
-| `clientes`     | F02 Clientes y vehículos | Jerko Zavedra |
-| `servicios`    | F03 Servicios y tarifas | Jerko Zavedra |
-| `ordenes`      | F04 Órdenes, estados, notas y fotos | Joaquin Nahuelpan |
-| `presupuestos` | F05 Diagnósticos y presupuestos (versiones y PDF) | Krhisna Oyanedel |
-| `inventario`   | F06 Inventario | Joaquin Nahuelpan |
-| `portal`       | F07 Publicación autorizada y enlace privado del cliente | Krhisna Oyanedel |
-| `pagos`        | F08 Pagos manuales y comprobante interno | Krhisna Oyanedel |
-| `indicadores`  | F09 Indicadores de gestión | Joaquin Nahuelpan |
-| `comun`        | Auditoría, archivos, PDF y formatos compartidos | Equipo |
-
 ## Reglas implementadas
 
 - La reparación requiere un presupuesto aprobado por el cliente; el estado "lista" requiere control de calidad satisfactorio; la entrega exige saldo cero.
