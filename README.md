@@ -30,7 +30,7 @@ Los datos se pierden al detener la aplicación.
 ## Ejecutar con Oracle
 
 1. Crear el esquema ejecutando `src/main/resources/db/oracle-schema.sql` en SQL Developer.
-2. Definir las variables de entorno (las credenciales no se guardan en el repositorio):
+2. Definir las variables de entorno:
 
 ```bash
 export ORACLE_URL=jdbc:oracle:thin:@localhost:1521/FREEPDB1
