@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos :: head(${vehiculo.patente})}"></head>
+<body>
+<nav th:replace="~{fragmentos :: nav}"></nav>
+<main class="container py-4">
+    <div th:replace="~{fragmentos :: mensajes}"></div>
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+        <div>
+            <h1 class="h3 mb-1" th:text="${vehiculo.descripcion}"></h1>
+            <div class="text-muted">
+                Cliente: <a th:href="@{/clientes/{id}(id=${vehiculo.cliente.id})}" th:text="${vehiculo.cliente.nombre}"></a>
+                <span th:if="${vehiculo.anio}" th:text="' · Año ' + ${vehiculo.anio}"></span>
+                <span th:if="${vehiculo.color}" th:text="' · ' + ${vehiculo.color}"></span>
+                <span th:if="${!vehiculo.activo}" class="badge bg-secondary ms-1">Inactivo</span>
+            </div>
+        </div>
+        <div class="d-flex gap-2">
+            <a th:if="${vehiculo.activo}" th:href="@{/ordenes/nueva(vehiculoId=${vehiculo.id})}" class="btn btn-primary">Nueva orden</a>
+            <a th:href="@{/vehiculos/{id}/editar(id=${vehiculo.id})}" class="btn btn-outline-secondary">Editar</a>
+            <form th:action="@{/vehiculos/{id}/estado(id=${vehiculo.id})}" method="post">
+                <input type="hidden" name="activo" th:value="${!vehiculo.activo}">
+                <button type="submit" class="btn"
+                        th:classappend="${vehiculo.activo} ? 'btn-outline-danger' : 'btn-outline-success'"
+                        th:text="${vehiculo.activo} ? 'Desactivar' : 'Activar'"></button>
+            </form>
+        </div>
+    </div>
+
+    <h2 class="h5">Historial de órdenes</h2>
+    <p th:if="${#lists.isEmpty(ordenes)}" class="text-muted">El vehículo no tiene órdenes.</p>
+    <div class="table-responsive" th:unless="${#lists.isEmpty(ordenes)}">
+        <table class="table table-hover align-middle">
+            <thead><tr><th>Orden</th><th>Ingreso</th><th>Motivo</th><th>Km</th><th>Estado</th><th>Entrega</th></tr></thead>
+            <tbody>
+            <tr th:each="o : ${ordenes}">
+                <td><a th:href="@{/ordenes/{id}(id=${o.id})}" th:text="${o.codigo}"></a></td>
+                <td th:text="${@fmt.fecha(o.fechaIngreso)}"></td>
+                <td th:text="${o.motivo}"></td>
+                <td th:text="${#numbers.formatInteger(o.kilometraje, 1, 'POINT')}"></td>
+                <td><span th:replace="~{fragmentos :: estado(${o.estado})}"></span></td>
+                <td th:text="${@fmt.fecha(o.fechaEntrega)}"></td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+<script th:replace="~{fragmentos :: scripts}"></script>
+</body>
+</html>

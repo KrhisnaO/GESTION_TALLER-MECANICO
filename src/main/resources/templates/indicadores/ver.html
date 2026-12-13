@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos :: head('Indicadores')}"></head>
+<body>
+<nav th:replace="~{fragmentos :: nav}"></nav>
+<main class="container py-4">
+    <div th:replace="~{fragmentos :: mensajes}"></div>
+    <h1 class="h3 mb-3">Indicadores de gestión</h1>
+    <form th:action="@{/indicadores}" method="get" class="row g-2 align-items-end mb-4">
+        <div class="col-sm-4 col-lg-3">
+            <label for="desde" class="form-label small">Desde</label>
+            <input type="date" id="desde" name="desde" class="form-control" th:value="${desde}" required>
+        </div>
+        <div class="col-sm-4 col-lg-3">
+            <label for="hasta" class="form-label small">Hasta</label>
+            <input type="date" id="hasta" name="hasta" class="form-control" th:value="${hasta}" required>
+        </div>
+        <div class="col-sm-4 col-lg-2">
+            <button type="submit" class="btn btn-primary w-100">Consultar</button>
+        </div>
+    </form>
+
+    <th:block th:if="${ind}">
+        <div class="row g-3 mb-4">
+            <div class="col-sm-6 col-lg-3">
+                <div class="card card-body h-100">
+                    <div class="small text-muted">Cobros válidos del período</div>
+                    <div class="h3 mb-0" th:text="${@fmt.pesos(ind.cobros)}"></div>
+                    <div class="small text-muted" th:text="${ind.cantidadPagos} + ' pagos, por fecha de pago'"></div>
+                </div>
+            </div>
+            <div class="col-sm-6 col-lg-3">
+                <div class="card card-body h-100">
+                    <div class="small text-muted">Saldo actual por cobrar</div>
+                    <div class="h3 mb-0" th:text="${@fmt.pesos(ind.saldoPendiente)}"></div>
+                    <div class="small text-muted">De órdenes ingresadas en el período</div>
+                </div>
+            </div>
+            <div class="col-sm-6 col-lg-3">
+                <div class="card card-body h-100">
+                    <div class="small text-muted">Órdenes ingresadas / entregadas</div>
+                    <div class="h3 mb-0" th:text="${ind.ordenesRecibidas} + ' / ' + ${ind.ordenesEntregadas}"></div>
+                </div>
+            </div>
+            <div class="col-sm-6 col-lg-3">
+                <div class="card card-body h-100">
+                    <div class="small text-muted">Tiempo promedio de recepción a entrega</div>
+                    <div class="h3 mb-0" th:text="${ind.promedioHorasAtencion} ? ${ind.promedioHorasAtencion} + ' h' : 'Sin entregas'"></div>
+                    <div class="small text-muted">Incluye esperas; no mide horas efectivas de reparación</div>
+                </div>
+            </div>
+        </div>
+
+        <h2 class="h5">Servicios presupuestados aprobados más frecuentes</h2>
+        <p class="small text-muted">Según la última versión aprobada de cada orden ingresada en el período.</p>
+        <p th:if="${#lists.isEmpty(ind.servicios)}" class="text-muted">Sin presupuestos aprobados en el período.</p>
+        <div class="table-responsive" th:unless="${#lists.isEmpty(ind.servicios)}">
+            <table class="table table-sm align-middle" style="max-width: 720px;">
+                <thead><tr><th>Servicio</th><th class="text-end">Cantidad presupuestada</th><th class="text-end">Órdenes</th></tr></thead>
+                <tbody>
+                <tr th:each="s : ${ind.servicios}">
+                    <td th:text="${s.servicio}"></td>
+                    <td class="text-end" th:text="${@fmt.cantidad(s.cantidad)}"></td>
+                    <td class="text-end" th:text="${s.ordenes}"></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </th:block>
+</main>
+<script th:replace="~{fragmentos :: scripts}"></script>
+</body>
+</html>

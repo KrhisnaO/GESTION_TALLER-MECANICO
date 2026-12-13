@@ -1,0 +1,9 @@
+package cl.duoc.taller.ordenes;
+
+import java.util.List;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+public interface HistorialEstadoRepository extends JpaRepository<HistorialEstado, Long> {
+
+    List<HistorialEstado> findByOrdenIdOrderByFechaAsc(Long ordenId);
+}

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos :: head('Servicio')}"></head>
+<body>
+<nav th:replace="~{fragmentos :: nav}"></nav>
+<main class="container py-4" style="max-width: 640px;">
+    <div th:replace="~{fragmentos :: mensajes}"></div>
+    <h1 class="h3 mb-3" th:text="${servicioId} ? 'Editar servicio' : 'Nuevo servicio'"></h1>
+    <form th:action="${servicioId} ? @{/servicios/{id}/editar(id=${servicioId})} : @{/servicios/nuevo}"
+          th:object="${form}" method="post" class="card card-body">
+        <div class="mb-3">
+            <label for="nombre" class="form-label">Nombre</label>
+            <input type="text" id="nombre" th:field="*{nombre}" class="form-control"
+                   th:classappend="${#fields.hasErrors('nombre')} ? 'is-invalid'">
+            <div class="invalid-feedback" th:errors="*{nombre}"></div>
+        </div>
+        <div class="mb-3">
+            <label for="descripcion" class="form-label">Descripción</label>
+            <textarea id="descripcion" th:field="*{descripcion}" class="form-control" rows="2"></textarea>
+        </div>
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                <label for="modalidad" class="form-label">Modalidad</label>
+                <select id="modalidad" th:field="*{modalidad}" class="form-select">
+                    <option th:each="m : ${modalidades}" th:value="${m}" th:text="${m.etiqueta}"></option>
+                </select>
+            </div>
+            <div class="col-md-6 mb-3">
+                <label for="tarifa" class="form-label">Tarifa neta ($)</label>
+                <input type="number" id="tarifa" th:field="*{tarifa}" class="form-control" min="1" step="1"
+                       th:classappend="${#fields.hasErrors('tarifa')} ? 'is-invalid'">
+                <div class="invalid-feedback" th:errors="*{tarifa}"></div>
+            </div>
+        </div>
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">Guardar</button>
+            <a th:href="@{/servicios}" class="btn btn-outline-secondary">Cancelar</a>
+        </div>
+    </form>
+</main>
+<script th:replace="~{fragmentos :: scripts}"></script>
+</body>
+</html>

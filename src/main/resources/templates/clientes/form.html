@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos :: head('Cliente')}"></head>
+<body>
+<nav th:replace="~{fragmentos :: nav}"></nav>
+<main class="container py-4" style="max-width: 640px;">
+    <div th:replace="~{fragmentos :: mensajes}"></div>
+    <h1 class="h3 mb-3" th:text="${clienteId} ? 'Editar cliente' : 'Nuevo cliente'"></h1>
+    <form th:action="${clienteId} ? @{/clientes/{id}/editar(id=${clienteId})} : @{/clientes/nuevo}"
+          th:object="${form}" method="post" class="card card-body">
+        <div class="mb-3">
+            <label for="tipo" class="form-label">Tipo</label>
+            <select id="tipo" th:field="*{tipo}" class="form-select">
+                <option th:each="t : ${tipos}" th:value="${t}" th:text="${t.etiqueta}"></option>
+            </select>
+        </div>
+        <div class="mb-3">
+            <label for="rut" class="form-label">RUT</label>
+            <input type="text" id="rut" th:field="*{rut}" class="form-control" placeholder="12.345.678-5"
+                   th:classappend="${#fields.hasErrors('rut')} ? 'is-invalid'">
+            <div class="invalid-feedback" th:errors="*{rut}"></div>
+        </div>
+        <div class="mb-3">
+            <label for="nombre" class="form-label">Nombre o razón social</label>
+            <input type="text" id="nombre" th:field="*{nombre}" class="form-control"
+                   th:classappend="${#fields.hasErrors('nombre')} ? 'is-invalid'">
+            <div class="invalid-feedback" th:errors="*{nombre}"></div>
+        </div>
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                <label for="telefono" class="form-label">Teléfono</label>
+                <input type="tel" id="telefono" th:field="*{telefono}" class="form-control">
+            </div>
+            <div class="col-md-6 mb-3">
+                <label for="email" class="form-label">Correo</label>
+                <input type="email" id="email" th:field="*{email}" class="form-control"
+                       th:classappend="${#fields.hasErrors('email')} ? 'is-invalid'">
+                <div class="invalid-feedback" th:errors="*{email}"></div>
+            </div>
+        </div>
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">Guardar</button>
+            <a th:href="${clienteId} ? @{/clientes/{id}(id=${clienteId})} : @{/clientes}" class="btn btn-outline-secondary">Cancelar</a>
+        </div>
+    </form>
+</main>
+<script th:replace="~{fragmentos :: scripts}"></script>
+</body>
+</html>

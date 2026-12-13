@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos :: head('Repuesto')}"></head>
+<body>
+<nav th:replace="~{fragmentos :: nav}"></nav>
+<main class="container py-4" style="max-width: 640px;">
+    <div th:replace="~{fragmentos :: mensajes}"></div>
+    <h1 class="h3 mb-3" th:text="${repuestoId} ? 'Editar repuesto' : 'Nuevo repuesto'"></h1>
+    <form th:action="${repuestoId} ? @{/inventario/{id}/editar(id=${repuestoId})} : @{/inventario/nuevo}"
+          th:object="${form}" method="post" class="card card-body">
+        <div class="row">
+            <div class="col-md-4 mb-3">
+                <label for="codigo" class="form-label">Código</label>
+                <input type="text" id="codigo" th:field="*{codigo}" class="form-control text-uppercase"
+                       th:classappend="${#fields.hasErrors('codigo')} ? 'is-invalid'">
+                <div class="invalid-feedback" th:errors="*{codigo}"></div>
+            </div>
+            <div class="col-md-8 mb-3">
+                <label for="nombre" class="form-label">Nombre</label>
+                <input type="text" id="nombre" th:field="*{nombre}" class="form-control"
+                       th:classappend="${#fields.hasErrors('nombre')} ? 'is-invalid'">
+                <div class="invalid-feedback" th:errors="*{nombre}"></div>
+            </div>
+            <div class="col-md-6 mb-3">
+                <label for="stockMinimo" class="form-label">Stock mínimo</label>
+                <input type="number" id="stockMinimo" th:field="*{stockMinimo}" class="form-control" min="0" step="1"
+                       th:classappend="${#fields.hasErrors('stockMinimo')} ? 'is-invalid'">
+                <div class="invalid-feedback" th:errors="*{stockMinimo}"></div>
+            </div>
+            <div class="col-md-6 mb-3">
+                <label for="precioVenta" class="form-label">Precio de venta neto ($)</label>
+                <input type="number" id="precioVenta" th:field="*{precioVenta}" class="form-control" min="1" step="1"
+                       th:classappend="${#fields.hasErrors('precioVenta')} ? 'is-invalid'">
+                <div class="invalid-feedback" th:errors="*{precioVenta}"></div>
+            </div>
+        </div>
+        <p class="small text-muted">El stock se modifica solo mediante entradas, consumos, reversas o ajustes.</p>
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">Guardar</button>
+            <a th:href="${repuestoId} ? @{/inventario/{id}(id=${repuestoId})} : @{/inventario}" class="btn btn-outline-secondary">Cancelar</a>
+        </div>
+    </form>
+</main>
+<script th:replace="~{fragmentos :: scripts}"></script>
+</body>
+</html>

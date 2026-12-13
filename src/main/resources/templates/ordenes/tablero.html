@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragmentos :: head('Órdenes')}"></head>
+<body>
+<nav th:replace="~{fragmentos :: nav}"></nav>
+<main class="container-fluid py-4 px-lg-4">
+    <div th:replace="~{fragmentos :: mensajes}"></div>
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h1 class="h3 mb-0">
+            <span sec:authorize="hasRole('MECANICO')">Mis trabajos</span>
+            <span sec:authorize="!hasRole('MECANICO')">Órdenes en curso</span>
+        </h1>
+        <a sec:authorize="hasAnyRole('ADMIN','RECEPCION')" th:href="@{/ordenes/nueva}" class="btn btn-primary">Recibir vehículo</a>
+    </div>
+
+    <div class="tablero mb-4">
+        <section class="columna" th:each="col : ${columnas}">
+            <h2 class="h6 d-flex justify-content-between">
+                <span th:text="${col.key.etiqueta}"></span>
+                <span class="badge text-bg-secondary" th:text="${#lists.size(col.value)}"></span>
+            </h2>
+            <a th:each="o : ${col.value}" th:href="@{/ordenes/{id}(id=${o.id})}" class="tarjeta">
+                <div class="d-flex justify-content-between">
+                    <strong th:text="${o.vehiculo.patente}"></strong>
+                    <small class="text-muted" th:text="${o.codigo}"></small>
+                </div>
+                <div class="small text-truncate" th:text="${o.motivo}"></div>
+                <div class="small text-muted">
+                    <span th:text="${o.mecanico} ? ${o.mecanico.nombre} : 'Sin asignar'"></span>
+                    · <span th:text="${#temporals.format(o.fechaIngreso, 'dd-MM HH:mm')}"></span>
+                </div>
+            </a>
+        </section>
+    </div>
+
+    <div sec:authorize="!hasRole('MECANICO')" th:unless="${#lists.isEmpty(entregadas)}">
+        <h2 class="h5">Entregadas recientemente</h2>
+        <div class="table-responsive">
+            <table class="table table-sm align-middle">
+                <thead><tr><th>Orden</th><th>Vehículo</th><th>Cliente</th><th>Ingreso</th><th>Entrega</th></tr></thead>
+                <tbody>
+                <tr th:each="o : ${entregadas}">
+                    <td><a th:href="@{/ordenes/{id}(id=${o.id})}" th:text="${o.codigo}"></a></td>
+                    <td th:text="${o.vehiculo.patente}"></td>
+                    <td th:text="${o.vehiculo.cliente.nombre}"></td>
+                    <td th:text="${@fmt.fecha(o.fechaIngreso)}"></td>
+                    <td th:text="${@fmt.fecha(o.fechaEntrega)}"></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+<script th:replace="~{fragmentos :: scripts}"></script>
+</body>
+</html>
