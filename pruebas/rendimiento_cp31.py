@@ -174,7 +174,8 @@ def main():
     salida.write_text("\n".join(informe) + "\n", encoding="utf-8")
     print("\n".join(informe))
     print(f"\nInforme y datos guardados en {carpeta}")
+    return correctas >= 95
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(0 if main() else 1)

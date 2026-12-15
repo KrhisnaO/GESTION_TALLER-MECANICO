@@ -112,6 +112,18 @@ src/main/resources/
 
 Los recursos visuales se sirven desde el propio proyecto, por lo que la aplicación funciona sin conexión a internet.
 
+| Función | Controlador | Servicio | Responsable |
+|---------|-------------|----------|-------------|
+| F01 Usuarios y permisos | `UsuarioController` | `UsuarioService` | Jerko Zavedra |
+| F02 Clientes y vehículos | `ClienteController` | `ClienteService` | Jerko Zavedra |
+| F03 Servicios y tarifas | `ServicioController` | `ServicioService` | Jerko Zavedra |
+| F04 Órdenes de trabajo | `OrdenController` | `OrdenService` | Joaquin Nahuelpan |
+| F05 Diagnósticos y presupuestos | `PresupuestoController` | `PresupuestoService`, `PresupuestoPdf` | Krhisna Oyanedel |
+| F06 Inventario | `InventarioController` | `InventarioService` | Joaquin Nahuelpan |
+| F07 Publicación y seguimiento del cliente | `PortalController`, `EnlaceController` | `PortalService`, `EnlaceService`, `PublicacionService` | Krhisna Oyanedel |
+| F08 Pagos | `PagoController` | `PagoService`, `SaldoService`, `ComprobantePdf` | Krhisna Oyanedel |
+| F09 Indicadores | `IndicadoresController` | `IndicadoresService` | Joaquin Nahuelpan |
+
 ## Interfaz
 
 - Diseño adaptable: menú lateral en computador y menú desplegable en celular; las tablas se transforman en fichas en pantallas pequeñas.

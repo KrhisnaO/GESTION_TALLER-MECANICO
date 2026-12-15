@@ -17,3 +17,4 @@
 | Script de base de datos | `src/main/resources/db/oracle-schema.sql` | Tabla `rol` con sus tres perfiles y clave foránea desde `usuario`; columna `token_cifrado` en `enlace_cliente`. |
 | Guía de pruebas | `pruebas/README.md` | Nuevo. Cómo ejecutar cada prueba y dónde quedan las evidencias. |
 | Datos de demostración ampliados | `config/DatosDemoAmpliados.java`, `README.md` | Nuevo. 20 clientes, 24 vehículos y 20 órdenes ficticias en todas las etapas, con diagnósticos, presupuestos y pagos. Se cargan una sola vez junto a los datos de demostración y no se usan en las pruebas automatizadas. |
+| Demostración de pruebas | `pruebas/demostracion.sh`, `pruebas/README.md` | Nuevo. Ejecuta en orden todas las pruebas automatizadas, con pausas y navegador visible, para grabar la evidencia en video. |

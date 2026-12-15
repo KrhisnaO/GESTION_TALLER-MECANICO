@@ -74,6 +74,33 @@ Con el perfil `rendimiento` el registro de la aplicación muestra, por cada soli
 
 Para medir contra Azure, cambie `--base` por la dirección pública, use un enlace emitido en ese sistema y agregue `--busqueda` con un texto que exista (por ejemplo, la patente `ABCD12` de los datos de demostración), porque allí no están las patentes RZ del perfil rendimiento. Registre en el informe el equipo, la red, la versión y la cantidad de órdenes de la base.
 
-## 6. Pruebas manuales
+## 6. Demostración en video
+
+`demostracion.sh` ejecuta las pruebas automatizadas en orden para grabarlas. Antes de cada una muestra los requisitos que verifica y espera Enter; el navegador se ve a velocidad controlada. Al final muestra la lista de requisitos verificados con su resultado (CUMPLE o NO CUMPLE):
+
+1. Reglas de negocio y permisos de F01 a F09 (`mvn test`) y apertura del informe de cobertura.
+2. Recorrido completo de una orden en el navegador (CP26).
+3. Consumos simultáneos de inventario (CP16).
+4. Tiempo de respuesta con 500 órdenes (CP31, criterio E5).
+5. Sistema publicado en Azure con base Oracle, con la colección de Postman (opcional).
+
+```bash
+cd pruebas
+./demostracion.sh
+```
+
+El script indica cuándo iniciar el sistema con el perfil `rendimiento` en otra terminal. Variables opcionales: `LENTO` (milisegundos entre acciones del navegador, por defecto 700) y `AZURE` (dirección pública, para ejecutar el paso 5, que requiere Node.js):
+
+```bash
+AZURE=https://taller-mecanico.blackhill-fb183111.eastus2.azurecontainerapps.io LENTO=900 ./demostracion.sh
+```
+
+Para ejecutar las pruebas contra el sistema publicado en Azure, indique `BASE` con la dirección pública, `ENLACE` con un enlace de seguimiento emitido en ese sistema y `BUSQUEDA` con un texto que exista (por ejemplo, la patente `ABCD12`). Contra Azure se omite `mvn test`, que prueba el código en el equipo y no el sistema publicado; el recorrido y CP16 crean datos ficticios en la base publicada (un cliente y vehículo de prueba y un repuesto CP16).
+
+```bash
+BASE=https://taller-mecanico.blackhill-fb183111.eastus2.azurecontainerapps.io ENLACE=URL_DEL_ENLACE BUSQUEDA=ABCD12 LENTO=2000 ./demostracion.sh
+```
+
+## 7. Pruebas manuales
 
 Las pruebas manuales (CP01, CP03, CP05, CP07, CP10, CP19, CP27 a CP30) se registran en `docs/registro-pruebas.md` con fecha, ejecutor, resultado y evidencia.
