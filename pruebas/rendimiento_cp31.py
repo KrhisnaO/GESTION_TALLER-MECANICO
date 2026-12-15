@@ -17,6 +17,7 @@ import requests
 from sesion import iniciar_sesion
 
 UMBRAL_MS = 3000
+SIN_RESULTADOS = "No hay clientes que coincidan con la búsqueda."
 TIPOS = ("busqueda", "tablero", "seguimiento", "reportes")
 
 
@@ -70,12 +71,14 @@ def main():
     parametros.add_argument("--enlace", required=True,
                             help="URL de seguimiento guardada en datos/archivos/enlace-rendimiento.txt")
     parametros.add_argument("--usuarios", type=int, default=5)
+    parametros.add_argument("--busqueda",
+                            help="Texto fijo para la búsqueda de clientes; sin él se buscan las patentes RZ0000 a RZ0249 del perfil rendimiento")
     args = parametros.parse_args()
     base = args.base.rstrip("/")
 
     hoy = date.today()
     rutas = {
-        "busqueda": lambda: f"{base}/clientes?q=RZ{random.randint(0, 249):04d}",
+        "busqueda": lambda: f"{base}/clientes?q={args.busqueda or f'RZ{random.randint(0, 249):04d}'}",
         "tablero": lambda: f"{base}/ordenes",
         "seguimiento": lambda: args.enlace,
         "reportes": lambda: f"{base}/indicadores?desde={hoy - timedelta(days=90)}&hasta={hoy}",
@@ -96,7 +99,8 @@ def main():
         try:
             respuesta = sesion[perfiles[tipo]].get(url, timeout=30)
             estado = respuesta.status_code
-            correcto_http = estado == 200 and "/login" not in respuesta.url
+            correcto_http = (estado == 200 and "/login" not in respuesta.url
+                             and SIN_RESULTADOS not in respuesta.text)
         except Exception:
             estado = "error"
             correcto_http = False

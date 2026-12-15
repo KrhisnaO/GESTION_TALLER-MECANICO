@@ -5,6 +5,7 @@ import cl.duoc.taller.entity.Usuario;
 import cl.duoc.taller.enums.Rol;
 import cl.duoc.taller.exception.RecursoNoEncontradoException;
 import cl.duoc.taller.exception.ReglaNegocioException;
+import cl.duoc.taller.repository.PerfilRepository;
 import cl.duoc.taller.repository.UsuarioRepository;
 import cl.duoc.taller.security.UsuarioActual;
 import java.util.List;
@@ -19,13 +20,15 @@ public class UsuarioService {
     private static final int LARGO_MINIMO_CLAVE = 8;
 
     private final UsuarioRepository repository;
+    private final PerfilRepository perfiles;
     private final PasswordEncoder passwordEncoder;
     private final UsuarioActual usuarioActual;
     private final AuditoriaService auditoria;
 
-    public UsuarioService(UsuarioRepository repository, PasswordEncoder passwordEncoder,
+    public UsuarioService(UsuarioRepository repository, PerfilRepository perfiles, PasswordEncoder passwordEncoder,
                           UsuarioActual usuarioActual, AuditoriaService auditoria) {
         this.repository = repository;
+        this.perfiles = perfiles;
         this.passwordEncoder = passwordEncoder;
         this.usuarioActual = usuarioActual;
         this.auditoria = auditoria;
@@ -44,7 +47,7 @@ public class UsuarioService {
 
     @Transactional(readOnly = true)
     public List<Usuario> mecanicosActivos() {
-        return repository.findByRolAndActivoTrueOrderByNombre(Rol.MECANICO);
+        return repository.findByPerfilCodigoAndActivoTrueOrderByNombre(Rol.MECANICO);
     }
 
     public Usuario crear(UsuarioForm form) {
@@ -56,7 +59,7 @@ public class UsuarioService {
         Usuario u = new Usuario();
         u.setUsername(username);
         u.setNombre(form.getNombre().trim());
-        u.setRol(form.getRol());
+        u.setPerfil(perfiles.obtener(form.getRol()));
         u.setPassword(passwordEncoder.encode(form.getPassword()));
         repository.save(u);
         auditoria.registrar("CREAR_USUARIO", "USUARIO", u.getId(), u.getUsername() + " / " + u.getRol());
@@ -69,7 +72,7 @@ public class UsuarioService {
             throw new ReglaNegocioException("No puede cambiar su propio rol");
         }
         u.setNombre(form.getNombre().trim());
-        u.setRol(form.getRol());
+        u.setPerfil(perfiles.obtener(form.getRol()));
         if (form.getPassword() != null && !form.getPassword().isBlank()) {
             validarClave(form.getPassword());
             u.setPassword(passwordEncoder.encode(form.getPassword()));

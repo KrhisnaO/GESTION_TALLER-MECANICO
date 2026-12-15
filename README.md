@@ -25,12 +25,14 @@ Abrir http://localhost:8080. Usuarios de demostración (contraseña `Taller2026`
 | mecanico1 | Rodrigo Vergara Muñoz  | Mecánico       |
 | mecanico2 | Felipe Contreras Díaz  | Mecánico       |
 
+Además de los usuarios se cargan 23 clientes (17 personas y 6 empresas), 28 vehículos y 22 órdenes en todas las etapas: recibidas, en diagnóstico, esperando aprobación, en reparación, listas y entregadas, con diagnósticos, presupuestos y pagos. Todos los datos son ficticios; los RUT de los clientes agregados parten en 30.000.101 para no coincidir con personas reales. Las pruebas automatizadas usan solo el conjunto básico (`taller.datos-ampliados=false`).
+
 Los datos se pierden al detener la aplicación.
 
 ## Ejecutar con Oracle
 
 1. Crear el esquema ejecutando `src/main/resources/db/oracle-schema.sql` en SQL Developer.
-2. Definir las variables de entorno:
+2. Definir las variables de entorno (las credenciales no se guardan en el repositorio):
 
 ```bash
 export ORACLE_URL=jdbc:oracle:thin:@localhost:1521/FREEPDB1
@@ -74,7 +76,12 @@ Ejecuta las pruebas unitarias y de integración y genera el informe de cobertura
 | `docs/registro-pruebas.md` | Hoja de resultados de los 31 casos del Plan de Pruebas |
 | `docs/registro-defectos.md` | Defectos encontrados, gravedad, impacto, corrección y regresión |
 | `docs/optimizacion-rendimiento.md` | Optimizaciones aplicadas y resultados de tiempos y recursos |
+| `docs/cambios-respecto-exp1.md` | Cambios respecto del documento de la Experiencia 1 y su justificación |
+| `docs/matriz-requisitos.md` | Cumplimiento de los requisitos del documento de la Experiencia 1 |
+| `docs/manual-usuario.md` | Manual de usuario por perfil |
+| `docs/oracle-autonomous.md` | Conexión con Oracle Autonomous y verificación con Postman |
 | `docs/despliegue-azure.md` | Publicación en Azure Container Apps |
+| `postman/` | Colección y entornos de Postman para consultar la base de datos |
 | `docs/respaldo-restauracion.md` | Procedimiento de respaldo y restauración (CP29) |
 | `docs/cambios-documentacion.md` | Documentos actualizados respecto de la Experiencia 1 |
 

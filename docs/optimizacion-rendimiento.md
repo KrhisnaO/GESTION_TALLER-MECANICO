@@ -35,7 +35,9 @@ Completar con los archivos de `pruebas/resultados/`:
 | Entorno | Versión | Correctas en 3 s o menos | Mediana búsqueda | Mediana tablero | Mediana seguimiento | Mediana reportes | Percentil 95 general | CPU máx. | Heap máx. | Solicitudes por segundo |
 |---|---|---|---|---|---|---|---|---|---|---|
 | Local, macOS, H2 (13-12-2026 15:35) | 1.2 | 100 / 100 | 12 ms | 117 ms | 11 ms | 39 ms | 142 ms (tablero) | 51,7 % | 97,1 MB | 107,6 |
-| Azure Container Apps | | / 100 | | | | | | | | |
+| Azure Container Apps eastus2 con Oracle Autonomous en Santiago, datos de demostración (14-12-2026 20:15) | 1.3 | 98 / 100 | 1.110 ms | 1.354 ms | 2.354 ms | 1.835 ms | 2.978 ms (seguimiento) | 40,3 % | 210,7 MB | 2,8 |
+
+En Azure las 100 consultas respondieron sin errores y 98 quedaron bajo 3 s, por lo que se cumple E5 (95). Las dos que superaron el umbral fueron del tablero (3.105 ms) y del seguimiento (3.076 ms). Los tiempos son mucho mayores que en local porque la aplicación está en Estados Unidos (eastus2) y la base en Santiago: cada sentencia SQL cruza esa distancia. La suscripción de Duoc no permite regiones de Chile (solo eastus2, northcentralus y westus3). El seguimiento del cliente es la consulta más lenta porque carga orden, presupuesto, avances publicados y pagos por separado; reducir sus sentencias SQL es la siguiente optimización. La CPU (40 %) y la memoria (211 MB de heap) tienen margen, por lo que el límite es la latencia hacia la base y no los recursos.
 
 | Página | Sentencias SQL por solicitud | Peso transferido |
 |---|---|---|

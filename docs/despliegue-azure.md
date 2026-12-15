@@ -1,160 +1,57 @@
 # Despliegue en Azure
 
-El sistema se publica como un contenedor en **Azure Container Apps**, con la imagen guardada en **Azure Container Registry**. La base de datos es Oracle (Autonomous Database u otra instancia accesible desde internet) y las fotos se guardan en un recurso compartido de **Azure Files**, para que no se pierdan al reiniciar el contenedor.
+El sistema se publica en Azure Container Apps, que entrega una dirección pública con HTTPS. La imagen se compila en Azure Container Registry, las fotos y el wallet de Oracle se guardan en Azure Files y la base de datos es la Oracle Autonomous del grupo.
 
 ```
 Navegador (personal del taller y clientes)
         |  HTTPS
         v
-Azure Container Apps  --  contenedor taller-mecanico (Spring Boot, puerto 8080)
-        |                          |
-        |                          +--  Azure Files: /datos/archivos (fotos) y /wallet (wallet de Oracle)
+Azure Container Apps: taller-mecanico (1 réplica, 1 vCPU, 2 GiB)
+        |-- Azure Files "fotos"  -> /datos/archivos
+        |-- Azure Files "wallet" -> /wallet (solo lectura)
         v
-Oracle Database
+Oracle Autonomous Database (OCI)
 ```
 
 ## Requisitos
 
-- Cuenta de Azure con créditos de estudiante.
-- Azure CLI instalado (`az --version`) y sesión iniciada con `az login`.
-- Base Oracle con el esquema creado (`src/main/resources/db/oracle-schema.sql`) y, si es Autonomous, su wallet descomprimido.
+- Suscripción de Azure activa (Azure for Students u otra).
+- Azure CLI en el equipo (`az --version`; en macOS `brew install azure-cli`).
+- Java 17 y Maven en el equipo.
+- Base Oracle Autonomous preparada y verificada en local según `docs/oracle-autonomous.md`.
 
-## 1. Variables de trabajo
+No se necesita Docker: el complemento Jib de Maven arma la imagen para la arquitectura del servidor (linux/amd64) y la sube directamente al registro. Se usa Jib porque la suscripción de estudiante no permite compilar imágenes dentro de Azure (ACR Tasks).
 
-Ejecute en una terminal Bash (en Windows puede usar Git Bash o Azure Cloud Shell). Cambie `ACR` por un nombre único en minúsculas.
+## Despliegue
 
-```bash
-GRUPO=rg-taller-mecanico
-REGION=brazilsouth
-ACR=tallergrupo8acr
-ENTORNO=taller-entorno
-APP=taller-mecanico
-ALMACEN=tallergrupo8fotos
-```
+1. Inicie sesión con `az login` y confirme la suscripción con `az account show`.
+2. Copie `azure/azure.env.ejemplo` como `azure/azure.env` y complete los valores. Ese archivo contiene claves y no se sube al repositorio ni a la imagen.
+3. Desde la carpeta del proyecto: `./azure/desplegar.sh`.
 
-## 2. Grupo de recursos y registro de imágenes
+El script crea o actualiza el grupo de recursos, el registro de imágenes, el almacenamiento, el entorno y la aplicación con sus secretos, volúmenes y sondas de salud. Al terminar muestra la dirección pública: ese es el link con acceso al sistema del informe y el `baseUrl` del entorno de Postman de Azure.
 
-```bash
-az group create --name $GRUPO --location $REGION
-az acr create --resource-group $GRUPO --name $ACR --sku Basic --admin-enabled true
-az acr build --registry $ACR --image $APP:1.0 .
-```
+Las claves de Oracle, de cifrado de enlaces y del registro se guardan como secretos de la aplicación, no como variables visibles. Use la misma clave de cifrado de enlaces con que se verificó la base en local.
 
-`az acr build` compila la imagen en Azure a partir del `Dockerfile`, por lo que no necesita Docker instalado en su equipo.
+Para publicar una nueva versión, vuelva a ejecutar el script.
 
-## 3. Almacenamiento para fotos y wallet
+## Revisar errores
 
 ```bash
-az storage account create --resource-group $GRUPO --name $ALMACEN --location $REGION --sku Standard_LRS
-CLAVE_ALMACEN=$(az storage account keys list --resource-group $GRUPO --account-name $ALMACEN --query "[0].value" -o tsv)
-az storage share create --account-name $ALMACEN --account-key $CLAVE_ALMACEN --name fotos
-az storage share create --account-name $ALMACEN --account-key $CLAVE_ALMACEN --name wallet
-az storage file upload-batch --account-name $ALMACEN --account-key $CLAVE_ALMACEN --destination wallet --source ./ruta/al/wallet
+az containerapp logs show --resource-group rg-taller-mecanico --name taller-mecanico --tail 100
 ```
 
-## 4. Entorno de Container Apps
-
-```bash
-az containerapp env create --resource-group $GRUPO --name $ENTORNO --location $REGION
-az containerapp env storage set --resource-group $GRUPO --name $ENTORNO --storage-name fotos \
-  --azure-file-account-name $ALMACEN --azure-file-account-key $CLAVE_ALMACEN --azure-file-share-name fotos --access-mode ReadWrite
-az containerapp env storage set --resource-group $GRUPO --name $ENTORNO --storage-name wallet \
-  --azure-file-account-name $ALMACEN --azure-file-account-key $CLAVE_ALMACEN --azure-file-share-name wallet --access-mode ReadOnly
-```
-
-## 5. Crear la aplicación
-
-Genere la clave de cifrado de enlaces una sola vez y guárdela en un lugar seguro: si cambia, los enlaces ya emitidos dejan de poder mostrarse a recepción.
-
-```bash
-CLAVE_ENLACES=$(openssl rand -base64 32)
-CLAVE_ACR=$(az acr credential show --name $ACR --query "passwords[0].value" -o tsv)
-
-az containerapp create --resource-group $GRUPO --name $APP --environment $ENTORNO \
-  --image $ACR.azurecr.io/$APP:1.0 \
-  --registry-server $ACR.azurecr.io --registry-username $ACR --registry-password $CLAVE_ACR \
-  --target-port 8080 --ingress external \
-  --cpu 1.0 --memory 2.0Gi --min-replicas 1 --max-replicas 1 \
-  --secrets oracle-password='CLAVE_ORACLE' admin-password='CLAVE_ADMIN_INICIAL' clave-enlaces="$CLAVE_ENLACES" \
-  --env-vars SPRING_PROFILES_ACTIVE=oracle \
-    ORACLE_URL='jdbc:oracle:thin:@NOMBRE_SERVICIO_high?TNS_ADMIN=/wallet' \
-    ORACLE_USER=ADMIN \
-    ORACLE_PASSWORD=secretref:oracle-password \
-    TALLER_ADMIN_PASSWORD=secretref:admin-password \
-    TALLER_CLAVE_ENLACES=secretref:clave-enlaces \
-    TALLER_ARCHIVOS=/datos/archivos
-```
-
-## 6. Montar los volúmenes y sondas de salud
-
-Descargue la configuración, agregue los volúmenes y vuelva a aplicarla:
-
-```bash
-az containerapp show --resource-group $GRUPO --name $APP -o yaml > app.yaml
-```
-
-En `app.yaml`, dentro de `properties.template`, agregue:
-
-```yaml
-    volumes:
-      - name: fotos
-        storageName: fotos
-        storageType: AzureFile
-      - name: wallet
-        storageName: wallet
-        storageType: AzureFile
-```
-
-y en el contenedor (`properties.template.containers[0]`):
-
-```yaml
-      volumeMounts:
-        - volumeName: fotos
-          mountPath: /datos/archivos
-        - volumeName: wallet
-          mountPath: /wallet
-      probes:
-        - type: Liveness
-          httpGet:
-            path: /actuator/health/liveness
-            port: 8080
-          initialDelaySeconds: 60
-        - type: Readiness
-          httpGet:
-            path: /actuator/health/readiness
-            port: 8080
-          initialDelaySeconds: 30
-```
-
-```bash
-az containerapp update --resource-group $GRUPO --name $APP --yaml app.yaml
-```
-
-## 7. Dirección pública
-
-```bash
-URL=https://$(az containerapp show --resource-group $GRUPO --name $APP --query properties.configuration.ingress.fqdn -o tsv)
-az containerapp update --resource-group $GRUPO --name $APP --set-env-vars TALLER_URL_BASE=$URL
-echo $URL
-```
-
-Esa dirección es el "link con acceso al sistema" del informe. `TALLER_URL_BASE` debe coincidir con ella para que los enlaces del cliente funcionen.
-
-## 8. Publicar una nueva versión
-
-```bash
-az acr build --registry $ACR --image $APP:1.1 .
-az containerapp update --resource-group $GRUPO --name $APP --image $ACR.azurecr.io/$APP:1.1
-```
-
-## Demostración sin Oracle
-
-Si Oracle aún no está disponible, puede desplegar con `SPRING_PROFILES_ACTIVE=dev`. Usará H2 en memoria con datos de demostración: sirve para mostrar el sistema, pero los datos se pierden en cada reinicio.
+| Síntoma | Causa probable |
+|---|---|
+| `RequestDisallowedByAzure` o `RequestDisallowedByPolicy` al crear recursos | La región no está permitida. La suscripción de Duoc acepta `eastus2`, `northcentralus` y `westus3` (`az policy assignment list --query "[].parameters"`). Borre el grupo creado en otra región antes de reintentar |
+| `ExpressEnvironmentResourceNotSupported` al registrar el almacenamiento | El entorno se creó en modo express, que no admite Azure Files. Elimínelo con `az containerapp env delete --resource-group rg-taller-mecanico --name taller-entorno --yes`; el script lo crea de nuevo con `--environment-mode WorkloadProfiles` |
+| `already in use` en el registro o el almacenamiento | El nombre ya existe en Azure: cambie `ACR` o `ALMACEN` |
+| `ORA-12506`, `ORA-12514` o tiempo de espera en los registros | La base Autonomous está detenida o no permite acceso desde todas partes |
+| `ORA-01017` | Usuario o clave de Oracle incorrectos |
 
 ## Una sola réplica
 
-La aplicación se ejecuta con una réplica porque la sesión de usuario se guarda en memoria del servidor. Para un taller de una sucursal es suficiente (escenario CP31: cinco usuarios simultáneos). Si en el futuro se requiere balanceo entre varias réplicas, habría que guardar la sesión en un almacén compartido (por ejemplo, Spring Session con Redis) antes de aumentar `--max-replicas`.
+La aplicación corre con una réplica porque la sesión de usuario se guarda en memoria. Para un taller de una sucursal es suficiente (escenario CP31: cinco usuarios simultáneos). Para varias réplicas habría que guardar la sesión en un almacén compartido (por ejemplo, Spring Session con Redis).
 
-## Revisión de costos
+## Costos
 
-Container Apps cobra por uso de CPU y memoria; con una réplica de 1 vCPU y 2 GiB el consumo es bajo. Al terminar la evaluación puede detener la aplicación (`az containerapp update --min-replicas 0`) o eliminar el grupo (`az group delete --name $GRUPO`).
+Container Apps cobra por uso de CPU y memoria; con una réplica de 1 vCPU y 2 GiB el consumo es bajo. Mantenga la aplicación activa hasta que el docente la revise. Después puede eliminar todo con `az group delete --name rg-taller-mecanico`.

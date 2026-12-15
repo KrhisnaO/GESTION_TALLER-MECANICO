@@ -77,7 +77,7 @@
         <div class="sesion">
             <div class="sesion-usuario">
                 <strong th:text="${usuarioSesion} ? ${usuarioSesion.nombre} : ${#authentication.name}">Usuario</strong>
-                <span th:if="${usuarioSesion}" th:text="${usuarioSesion.rol.etiqueta}">Perfil</span>
+                <span th:if="${usuarioSesion}" th:text="${usuarioSesion.perfil.nombre}">Perfil</span>
             </div>
             <form th:action="@{/logout}" method="post">
                 <button type="submit" class="btn-salir" title="Cerrar sesión" aria-label="Cerrar sesión">

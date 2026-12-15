@@ -37,7 +37,7 @@ public class ClienteService {
         if (Rut.esValido(termino)) {
             termino = Rut.normalizar(termino);
         }
-        return clientes.buscar(termino);
+        return clientes.buscar(termino.toLowerCase());
     }
 
     @Transactional(readOnly = true)

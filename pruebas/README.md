@@ -65,14 +65,14 @@ mvn spring-boot:run -Dspring-boot.run.profiles=dev,rendimiento
 Al terminar de cargar, el enlace de seguimiento de prueba queda en `datos/archivos/enlace-rendimiento.txt`. Luego:
 
 ```bash
-python rendimiento_cp31.py --enlace "URL_DEL_ARCHIVO"
+python3 rendimiento_cp31.py --enlace "URL_DEL_ARCHIVO"
 ```
 
 El script hace un calentamiento, mide 100 consultas (25 de búsqueda de vehículos, 25 de tablero, 25 de seguimiento y 25 de reportes) con cinco usuarios simultáneos y registra cada segundo el uso de CPU, memoria, hilos y conexiones a la base de datos mediante Actuator. Meta E5: al menos 95 consultas correctas en 3 segundos o menos.
 
 Con el perfil `rendimiento` el registro de la aplicación muestra, por cada solicitud, cuántas sentencias SQL se ejecutaron (`JDBC statements executed`). Sirve para comprobar la optimización de consultas.
 
-Para medir contra Azure, cambie `--base` por la dirección pública. Registre en el informe el equipo, la red y la versión usada.
+Para medir contra Azure, cambie `--base` por la dirección pública, use un enlace emitido en ese sistema y agregue `--busqueda` con un texto que exista (por ejemplo, la patente `ABCD12` de los datos de demostración), porque allí no están las patentes RZ del perfil rendimiento. Registre en el informe el equipo, la red, la versión y la cantidad de órdenes de la base.
 
 ## 6. Pruebas manuales
 

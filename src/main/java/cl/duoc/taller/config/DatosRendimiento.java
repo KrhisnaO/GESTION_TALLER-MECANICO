@@ -111,7 +111,7 @@ public class DatosRendimiento implements CommandLineRunner {
         if (ordenes.count() >= 500) {
             return;
         }
-        List<Usuario> mecanicos = usuarios.findByRolAndActivoTrueOrderByNombre(Rol.MECANICO);
+        List<Usuario> mecanicos = usuarios.findByPerfilCodigoAndActivoTrueOrderByNombre(Rol.MECANICO);
         List<Servicio> catalogo = servicios.findByActivoTrueOrderByNombre();
         List<Repuesto> stock = repuestos.findByActivoTrueOrderByNombre();
         if (mecanicos.isEmpty() || catalogo.size() < 2 || stock.isEmpty()) {

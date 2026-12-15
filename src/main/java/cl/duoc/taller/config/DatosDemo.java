@@ -18,6 +18,7 @@ import cl.duoc.taller.repository.ClienteRepository;
 import cl.duoc.taller.repository.HistorialEstadoRepository;
 import cl.duoc.taller.repository.MovimientoInventarioRepository;
 import cl.duoc.taller.repository.OrdenRepository;
+import cl.duoc.taller.repository.PerfilRepository;
 import cl.duoc.taller.repository.RepuestoRepository;
 import cl.duoc.taller.repository.ServicioRepository;
 import cl.duoc.taller.repository.UsuarioRepository;
@@ -39,6 +40,7 @@ public class DatosDemo implements CommandLineRunner {
     static final String CLAVE_DEMO = "Taller2026";
 
     private final UsuarioRepository usuarios;
+    private final PerfilRepository perfiles;
     private final ClienteRepository clientes;
     private final VehiculoRepository vehiculos;
     private final ServicioRepository servicios;
@@ -49,12 +51,13 @@ public class DatosDemo implements CommandLineRunner {
     private final PasswordEncoder passwordEncoder;
     private final TransactionTemplate transaccion;
 
-    public DatosDemo(UsuarioRepository usuarios, ClienteRepository clientes, VehiculoRepository vehiculos,
+    public DatosDemo(UsuarioRepository usuarios, PerfilRepository perfiles, ClienteRepository clientes, VehiculoRepository vehiculos,
                      ServicioRepository servicios, RepuestoRepository repuestos,
                      MovimientoInventarioRepository movimientos, OrdenRepository ordenes,
                      HistorialEstadoRepository historial, PasswordEncoder passwordEncoder,
                      TransactionTemplate transaccion) {
         this.usuarios = usuarios;
+        this.perfiles = perfiles;
         this.clientes = clientes;
         this.vehiculos = vehiculos;
         this.servicios = servicios;
@@ -110,7 +113,7 @@ public class DatosDemo implements CommandLineRunner {
         Usuario u = new Usuario();
         u.setUsername(username);
         u.setNombre(nombre);
-        u.setRol(rol);
+        u.setPerfil(perfiles.obtener(rol));
         u.setPassword(passwordEncoder.encode(CLAVE_DEMO));
         return usuarios.save(u);
     }

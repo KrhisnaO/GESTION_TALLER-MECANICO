@@ -151,7 +151,7 @@ public class InventarioService {
         Repuesto repuesto = repuestos.getReferenceById(repuestoId);
         Orden orden = ordenId == null ? null : ordenes.getReferenceById(ordenId);
         MovimientoInventario origen = origenId == null ? null : movimientos.getReferenceById(origenId);
-                MovimientoInventario m = movimientos.save(new MovimientoInventario(repuesto, tipo, cantidad, orden, origen,
+        MovimientoInventario m = movimientos.save(new MovimientoInventario(repuesto, tipo, cantidad, orden, origen,
                 usuarioActual.obtener().getUsername(), Textos.limpiar(motivo)));
         auditoria.registrar("MOVIMIENTO_" + tipo.name(), "REPUESTO", repuestoId,
                 "Movimiento " + m.getId() + " cantidad " + cantidad);

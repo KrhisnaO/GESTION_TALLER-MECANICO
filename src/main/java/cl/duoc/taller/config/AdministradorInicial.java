@@ -2,6 +2,7 @@ package cl.duoc.taller.config;
 
 import cl.duoc.taller.entity.Usuario;
 import cl.duoc.taller.enums.Rol;
+import cl.duoc.taller.repository.PerfilRepository;
 import cl.duoc.taller.repository.UsuarioRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -18,12 +19,15 @@ public class AdministradorInicial implements CommandLineRunner {
     private static final Logger LOG = LoggerFactory.getLogger(AdministradorInicial.class);
 
     private final UsuarioRepository usuarios;
+    private final PerfilRepository perfiles;
     private final PasswordEncoder passwordEncoder;
     private final String clave;
 
-    public AdministradorInicial(UsuarioRepository usuarios, PasswordEncoder passwordEncoder,
+    public AdministradorInicial(UsuarioRepository usuarios, PerfilRepository perfiles,
+                                PasswordEncoder passwordEncoder,
                                 @Value("${taller.admin-inicial.password:}") String clave) {
         this.usuarios = usuarios;
+        this.perfiles = perfiles;
         this.passwordEncoder = passwordEncoder;
         this.clave = clave;
     }
@@ -40,7 +44,7 @@ public class AdministradorInicial implements CommandLineRunner {
         Usuario admin = new Usuario();
         admin.setUsername("admin");
         admin.setNombre("Administración");
-        admin.setRol(Rol.ADMIN);
+        admin.setPerfil(perfiles.obtener(Rol.ADMIN));
         admin.setPassword(passwordEncoder.encode(clave));
         usuarios.save(admin);
         LOG.info("Administrador inicial creado con el usuario 'admin'");

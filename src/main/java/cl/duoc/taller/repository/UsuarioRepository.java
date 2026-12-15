@@ -12,7 +12,7 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 
     boolean existsByUsername(String username);
 
-    List<Usuario> findByRolAndActivoTrueOrderByNombre(Rol rol);
+    List<Usuario> findByPerfilCodigoAndActivoTrueOrderByNombre(Rol rol);
 
     List<Usuario> findAllByOrderByNombre();
 }
